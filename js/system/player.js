@@ -1,4 +1,4 @@
-// Draws one sitting, round by round. Rules: never say "wrong", always offer help, he moves on when he is ready.
+// Draws one sitting, round by round. Rules: never say "wrong", always offer help, people move on when they are ready.
 import { $, $$, esc, L, T, icon, cup } from './ui.js';
 import { speak, hush } from './sound.js';
 import { videoUrl, safeSrc } from './store.js';
@@ -7,20 +7,23 @@ const YES = () => { const a = [L("That's it.", '对了。'), L('Yes, well spotte
 export function play(host, rounds, { onItem, onEnd, onQuit, bare }) {
   let dead = false, clean = () => {};
   const quit = () => { dead = true; clean(); hush(); };
-  const read = r => [r.big && T(r.big), T(r.ask)].filter(Boolean).join(' ');
+  const read = r => [r.lead && T(r.lead), r.big && T(r.big), T(r.ask)].filter(Boolean).join(' ');
   const frame = (i, r) => {
     host.innerHTML = `${bare ? '' : `<header class="bar"><button class="ghost" id="quit">${icon('close')}<span>${L('Stop here', '先到这里')}</span></button>
       <div class="sips" role="img" aria-label="${L(`${i + 1} of ${rounds.length}`, `第 ${i + 1} 题，共 ${rounds.length} 题`)}">${rounds.map((_, j) => `<i class="${j < i ? 'full' : j === i ? 'now' : ''}"></i>`).join('')}</div></header>`}
       <section class="round k-${r.kind}"><div class="say"><button class="ghost" id="again">${icon('sound')}<span>${L('Read it to me', '念给我听')}</span></button></div>
-      <div id="stage"></div><div id="work" aria-live="polite"></div></section>`;
+      ${r.lead && !bare ? `<p class="scene">${esc(T(r.lead))}</p>` : ''}<div id="stage"></div><div id="work" aria-live="polite"></div></section>`;
     if (!bare) $('#quit').onclick = () => { quit(); onQuit(); };
     $('#again').onclick = () => speak(read(r), true); scrollTo(0, 0);
   };
   const picture = r => {
     const src = safeSrc(r.photo);
-    return `${src ? `<img class="photo" src="${src}" alt="">` : ''}${r.pic ? `<div class="pic">${r.pic}</div>` : ''}${r.big ? `<p class="big">${esc(T(r.big))}</p>` : ''}`;
+    return `${src ? `<img class="photo" src="${src}" alt="">` : ''}${r.pic ? `<div class="pic">${r.pic}</div>` : ''}${r.big ? `<p class="big">${esc(T(r.big))}</p>` : ''}${r.svg || ''}`;
   };
-  // the calm "you did it" panel; resolves when he taps Next
+  const things = xs => `<div class="things">${xs.map(x => `<span><i>${x.pic}</i>${esc(T(x.t))}</span>`).join('')}</div>`;
+  const helper = (w, r) => { let used = false; const say = t => { used = true; $('#help', w).hidden = false; $('#help', w).textContent = t; speak(t); }; return { say, used: () => used }; };
+  const grade = (miss, used, many = 2) => miss > many ? 'together' : miss || used ? 'hint' : 'first';
+  // the calm "you did it" panel; resolves on Next
   const finish = (el, r, res, label) => new Promise(ok => {
     const yes = res === 'skip' ? L('No problem.', '没关系。') : res === 'together' ? L('We did it together.', '我们一起做到了。') : r.kind === 'opinion' ? '' : YES(), txt = res === 'skip' ? '' : T(r.done).replace(/^(Yes, |对，)/, '').replace(/^./, c => c.toUpperCase());
     el.innerHTML = `<div class="done">${res === 'skip' ? '' : `<span class="tick">${icon('check')}</span>`}<p><b>${esc(yes)}</b> ${esc(txt)}</p><button class="main" id="next">${label || L('Next', '下一个')} ${icon('next')}</button></div>`;
@@ -28,7 +31,7 @@ export function play(host, rounds, { onItem, onEnd, onQuit, bare }) {
   });
   const foot = bare ? `<div class="foot"><button class="ghost" id="hint">${L('Give me a hint', '给我一点提示')}</button></div>` : `<div class="foot"><button class="ghost" id="hint">${L('Give me a hint', '给我一点提示')}</button><button class="ghost" id="skip">${L('Skip this one', '跳过这题')}</button></div>`;
 
-  // Any question with answers to tap. `replay` shows the clip again when he needs help.
+  // Any question with answers to tap. `replay` shows the clip again when help is needed.
   const choose = (el, r, replay) => new Promise(ok => {
     let miss = 0, helped = false; const free = r.kind === 'opinion', pics = r.options.some(o => o.svg || o.pic);
     el.innerHTML = `<h2>${esc(T(r.ask))}</h2><p class="hint" id="help" hidden></p><div class="opts ${pics ? 'pics' : ''} n${r.options.length}">${r.options.map((o, i) =>
@@ -47,10 +50,40 @@ export function play(host, rounds, { onItem, onEnd, onQuit, bare }) {
 
   const kinds = {
     choice: async (r, s, w) => { s.innerHTML = picture(r); speak(read(r)); return choose(w, r); },
-    opinion: async (r, s, w) => { speak(T(r.ask)); return choose(w, r); },
+    opinion: async (r, s, w) => { speak(read(r)); return choose(w, r); },
     note: (r, s, w) => new Promise(ok => {
-      s.innerHTML = `<div class="note"><b>${esc(T(r.from))}</b><p>${esc(T(r.note))}</p></div>`; w.innerHTML = `<h2>${esc(T(r.ask))}</h2><button class="main" id="ok">${L("I've read it", '我看完了')} ${icon('next')}</button>`;
+      s.innerHTML = `<div class="note"><b>${esc(T(r.from))}</b>${r.items ? things(r.items) : `<p>${esc(T(r.note))}</p>`}</div>`; w.innerHTML = `<h2>${esc(T(r.ask))}</h2><button class="main" id="ok">${L("I've read it", '我看完了')} ${icon('next')}</button>`;
       speak(`${T(r.ask)} ${T(r.note)}`); $('#ok').onclick = () => ok({ r: 'read', silent: true });
+    }),
+    // look at the table, then one thing is gone
+    look: async (r, s, w) => {
+      const show = (xs, gap) => { s.innerHTML = `<div class="table">${things(xs)}${gap ? '<b class="gap">?</b>' : ''}</div>`; };
+      show(r.look); w.innerHTML = `<h2>${esc(T(r.first))}</h2><button class="main" id="ok">${L("I've had a good look", '我看好了')} ${icon('next')}</button>`; speak(`${r.lead ? T(r.lead) : ''} ${T(r.first)}`);
+      await new Promise(ok => { $('#ok').onclick = ok; }); show(r.after, true); speak(T(r.ask));
+      return choose(w, r, async () => { show(r.look); $$('button', w).forEach(b => b.inert = true); await new Promise(ok => setTimeout(ok, 3500)); if (dead) return; show(r.after, true); $$('button', w).forEach(b => b.inert = false); });
+    },
+    // tap everything that fits
+    find: (r, s, w) => new Promise(ok => {
+      let left = r.grid.filter(x => x.ok).length, miss = 0; s.innerHTML = picture(r); speak(read(r));
+      w.innerHTML = `<h2>${esc(T(r.ask))}</h2><p class="hint" id="help" hidden></p><div class="grid3 ${r.small ? 'small' : ''}">${r.grid.map((x, i) => `<button data-i="${i}" aria-label="${esc(T(x.t))}"><span class="pic">${x.pic}</span>${r.small ? '' : `<span>${esc(T(x.t))}</span>`}</button>`).join('')}</div>${foot}`;
+      const h = helper(w, r), glow = () => $(`[data-i="${r.grid.findIndex((x, i) => x.ok && !$(`[data-i="${i}"]`, w).disabled)}"]`, w)?.classList.add('glow');
+      $('#hint', w).onclick = () => { if (h.used()) glow(); h.say(T(r.hint)); }; if (!bare) $('#skip', w).onclick = () => ok({ r: 'skip' });
+      $$('.grid3 button', w).forEach(b => b.onclick = () => { if (r.grid[b.dataset.i].ok) { b.disabled = true; b.classList.remove('glow'); b.classList.add('set'); if (!--left) ok({ r: grade(miss, h.used()) }); } else { miss++; b.classList.add('fade'); h.say(T(r.no)); if (miss > 2) glow(); } });
+    }),
+    // one thing at a time, two places to put it
+    sort: (r, s, w) => new Promise(ok => {
+      let n = 0, miss = 0; s.innerHTML = picture(r);
+      const put = r.bins.map(() => []), draw = () => {
+        const x = r.items[n]; w.innerHTML = `<h2>${esc(T(r.ask))}</h2><p class="hint" id="help" hidden></p><div class="hand"><span class="pic">${x.pic}</span><b>${esc(T(x.t))}</b></div><div class="bins">${r.bins.map((b, i) => `<button data-b="${i}"><span class="pic">${b.pic}</span><span>${esc(T(b.t))}</span><small>${put[i].map(y => y.pic).join('')}&nbsp;</small></button>`).join('')}</div>${foot}`;
+        const h = helper(w, r); $('#hint', w).onclick = () => { helped = true; h.say(T(r.hint)); }; if (!bare) $('#skip', w).onclick = () => ok({ r: 'skip' });
+        $$('.bins button', w).forEach(b => b.onclick = () => { if (+b.dataset.b === x.bin) { put[x.bin].push(x); if (++n === r.items.length) return ok({ r: grade(miss, helped) }); draw(); speak(T(r.items[n].t)); } else { miss++; b.classList.add('fade'); h.say(L('Maybe the other place?', '会不会是另一边？')); $(`[data-b="${x.bin}"]`, w).classList.add('glow'); } });
+      }; let helped = false; draw(); speak(`${read(r)} ${T(r.items[0].t)}`);
+    }),
+    // tap in order
+    trail: (r, s, w) => new Promise(ok => {
+      let n = 0, miss = 0; s.innerHTML = ''; speak(read(r)); w.innerHTML = `<h2>${esc(T(r.ask))}</h2><p class="hint" id="help" hidden></p><div class="grid3 trail">${r.nodes.map(x => `<button data-n="${x.n}">${x.pic ? `<span class="pic">${x.pic}</span>` : ''}<span>${esc(T(x.t))}</span></button>`).join('')}</div>${foot}`;
+      const h = helper(w, r), glow = () => $(`[data-n="${n}"]`, w)?.classList.add('glow'); $('#hint', w).onclick = () => { h.say(T(r.hint)); glow(); }; if (!bare) $('#skip', w).onclick = () => ok({ r: 'skip' });
+      $$('.trail button', w).forEach(b => b.onclick = () => { if (+b.dataset.n === n) { b.disabled = true; b.classList.remove('glow'); b.classList.add('set'); if (++n === r.nodes.length) ok({ r: grade(miss, h.used()) }); } else { miss++; h.say(T(r.hint)); glow(); } });
     }),
     order: (r, s, w) => new Promise(ok => {
       let n = 0, miss = 0, helped = false; s.innerHTML = picture(r); speak(read(r));
@@ -99,7 +132,7 @@ export function play(host, rounds, { onItem, onEnd, onQuit, bare }) {
       const go = now => { if (dead) return; if (vid) at = vid.currentTime; else { at += Math.min(.1, (now - last) / 1000); last = now; film.innerHTML = r.draw(Math.min(at, b)); } if (at >= b - .02 || vid?.ended) { vid?.pause(); ok(); } else raf = requestAnimationFrame(go); };
       raf = requestAnimationFrame(go);
     });
-    w.innerHTML = `<h2>${esc(T(r.title))}</h2><p class="lead">${esc(T(r.ask))}</p><button class="main" id="go">${L('Start watching', '开始看')} ${icon('next')}</button>`; speak(`${T(r.title)}. ${T(r.ask)}`);
+    w.innerHTML = `<h2>${esc(T(r.title))}</h2><p class="lead">${esc(T(r.ask))}</p><button class="main" id="go">${L('Start watching', '开始看')} ${icon('next')}</button>`; speak(`${r.lead ? T(r.lead) : ''} ${T(r.title)}. ${T(r.ask)}`);
     await new Promise(ok => { $('#go').onclick = ok; }); hush();
     let pos = 0;
     for (const [i, q] of r.stops.entries()) {

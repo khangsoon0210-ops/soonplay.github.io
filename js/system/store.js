@@ -3,6 +3,7 @@
 //  - this device only: localStorage (GitHub Pages, or signed out)
 // The Android app or a Firebase version only needs a new backend with load/put/del.
 import { DEFAULTS } from './nudge.js';
+import { WHO } from '../content/who.js';
 const KEY = 'teatime:v1', COLS = ['app', 'people', 'sessions', 'videos'];
 const docs = new Map(), subs = new Set(), pending = new Map();
 export const store = { shared: false, ready: false, error: '', assets: null };
@@ -10,7 +11,11 @@ const emit = () => subs.forEach(f => f());
 export const onChange = f => (subs.add(f), () => subs.delete(f));
 export const get = p => docs.get(p);
 export const list = c => [...docs].filter(([k]) => k.startsWith(c + '/')).map(([k, v]) => ({ ...v, id: k.slice(c.length + 1) }));
-export const settings = () => ({ ...DEFAULTS, ...docs.get('app/settings') });
+// Fills the gaps: the name to use, and a first reminder message that fits the person.
+export const settings = () => {
+  const o = { ...DEFAULTS, ...docs.get('app/settings') }, call = o.call || o.dad || WHO[o.who || 'other'].call, me = o.who === 'me';
+  return { ...o, call, phone: o.phone || o.dadPhone || '', msg: o.msg || (me ? { en: 'Tea is ready. Shall we have five minutes?', zh: '茶泡好了，休息五分钟吧？' } : { en: `${call.en}, can you help me with something? Just five minutes.`, zh: `${call.zh}，帮我一个忙好吗？五分钟就好。` }) };
+};
 export const sessions = () => list('sessions').sort((a, b) => a.start - b.start);
 export const people = () => list('people').sort((a, b) => (a.made || 0) - (b.made || 0));
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);

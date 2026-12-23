@@ -1,11 +1,11 @@
 // The reminder ladder, as plain functions so it can be tested and later reused in the Android app.
 //  1 soft banner · 2 family photo + message · 3 full-screen ring · 4 family is told to call · 5 stay-here time
-// Every reminder ends: when he plays, when the family stops it, or when the last step runs out.
+// Every reminder ends: when they play, when the family stops it, or when the last step runs out.
 export const DEFAULTS = {
-  dad: { en: 'Dad', zh: '爸' }, lang: 'zh', length: 7, cur: '$', voice: true,
+  who: '', call: null, loves: [], work: '', off: [], lang: 'zh', length: 7, cur: '$', voice: true,
   times: ['10:00', '16:00'], maxStep: 4, gapMin: 10, stayMin: 3,
-  msg: { en: 'Dad, can you help me with something? Just five minutes.', zh: '爸，帮我一个忙好吗？五分钟就好。' },
-  callName: '', callPhone: '', emergency: '', facePhoto: '', role: '',
+  msg: null,
+  callName: '', callPhone: '', emergency: '', facePhoto: '', phone: '',
 };
 export const gapMs = s => s.gapMin * 60000;
 const hm = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -20,7 +20,7 @@ export const stop = (n, now, status = 'stopped') => ({ ...n, status, endedAt: no
 export const next = (n, now, s) => n.step >= s.maxStep ? stop(n, now, 'ended') : step(n, n.step + 1, now);
 export const snooze = (n, now) => ({ ...n, snoozed: now });
 
-// lastPlayed = when he last answered something. Returns the same object when nothing changes.
+// lastPlayed = when they last answered something. Returns the same object when nothing changes.
 export function tick(n, now, s, lastPlayed = 0) {
   if (!n || n.status !== 'active') return n;
   if (lastPlayed > n.startedAt) return stop(n, now, 'done');

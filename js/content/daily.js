@@ -51,6 +51,12 @@ const ORDER = [
   ['wash', B('Washing clothes', '洗衣服'), [['🧺', 'Collect the clothes', '收集脏衣服'], ['🧼', 'Add soap and wash', '加洗衣液，洗'], ['☀️', 'Hang them in the sun', '晒太阳'], ['👔', 'Fold them away', '叠好收起来']]],
   ['plant', B('Growing a plant', '种一棵菜'), [['🕳️', 'Dig a hole', '挖个小洞'], ['🌰', 'Drop in the seed', '放种子'], ['💧', 'Water it', '浇水'], ['🥬', 'Pick the vegetables', '收菜']]],
   ['letter', B('Posting a parcel', '寄包裹'), [['📦', 'Pack the box', '装箱'], ['✍️', 'Write the address', '写地址'], ['🏤', 'Go to the post office', '去邮局'], ['😊', 'Your friend opens it', '朋友收到了']]],
+  ['bath', B('Having a wash', '洗澡'), [['🛁', 'Check the water is not too hot', '试试水温'], ['🧼', 'Soap and rinse', '抹肥皂，冲干净'], ['🧻', 'Dry yourself', '擦干身体'], ['👕', 'Put on clean clothes', '换上干净衣服']]],
+  ['photo', B('A family photo', '拍全家福'), [['📞', 'Ask everyone to come', '叫大家来'], ['👨‍👩‍👧', 'Stand close together', '站在一起'], ['📸', 'Say cheese!', '说"茄子"！'], ['🖼️', 'Hang it on the wall', '挂在墙上']]],
+  ['market', B('Going to the market', '去菜市场'), [['📝', 'Write the list', '写购物单'], ['🥬', 'Choose the vegetables', '挑菜'], ['💰', 'Pay for them', '付钱'], ['🍲', 'Cook them at home', '回家做菜']]],
+  ['bill', B('Paying a bill', '交电费'), [['📬', 'The bill arrives', '收到账单'], ['👓', 'Check the amount', '看清金额'], ['💳', 'Pay it', '付钱'], ['📁', 'Keep the receipt', '收好收据']]],
+  ['doctor', B('Seeing the doctor', '看医生'), [['📞', 'Make an appointment', '预约'], ['🪑', 'Wait for your name', '等叫号'], ['🩺', 'Talk to the doctor', '跟医生说'], ['💊', 'Collect the medicine', '拿药']]],
+  ['tree', B('From seed to fruit', '从种子到果实'), [['🌰', 'Seed', '种子'], ['🌱', 'Little shoot', '小苗'], ['🌳', 'Big tree', '大树'], ['🍎', 'Fruit', '结果']]],
 ];
 export function order({ seen, level, rng }) {
   const [id, title, all] = fresh(ORDER.map(s => Object.assign([...s], { id: 'order-' + s[0] })), seen, rng);
@@ -69,6 +75,13 @@ const LIFE = [
   ['lost', B('You are outside and not sure of the way home.', '你在外面，一时想不起回家的路。'), ['Stop, and call family or ask shop staff', '停下来，打给家人或问店员'], [['Keep walking faster', '越走越快'], ['Get on any bus', '随便上一辆巴士']], B('Staying in one place makes you easy to find.', '待在原地，家人最容易找到你。')],
   ['med', B('You cannot remember if you took your medicine this morning.', '想不起今天早上有没有吃药。'), ['Check the pill box or ask family', '看看药盒，或问家人'], [['Take it again to be safe', '再吃一次保险'], ['Stop taking it for good', '以后都不吃了']], B('Taking it twice can be harmful, so always check first.', '重复吃药有危险，先确认再说。')],
   ['pot', B('Soup is cooking on the stove and the doorbell rings.', '炉子上正煮着汤，门铃响了。'), ['Turn off the stove, then go', '先关火，再去开门'], [['Go out for a chat', '出去聊天'], ['Turn the fire up', '把火开大']], B('Stove off first. The visitor can wait.', '先关火，客人可以等一下。')],
+  ['kid', B('A caller sobs: "Grandpa, Grandma, I am in trouble! Send money, and do not tell anyone!"', '电话里有人哭着说："我出事了，快汇钱，别告诉别人！"'), ['Hang up and ring the real family member', '挂断，自己打给家里人问'], [['Send the money at once', '马上汇钱'], ['Give your bank card to a messenger', '把银行卡交给来拿的人']], B('"Do not tell anyone" is the sign of a trick.', '一说"别告诉别人"，多半是骗子。')],
+  ['link', B('A message: "Your parcel is stuck. Click here and enter your card number."', '短信说："包裹被扣，点这里输入银行卡号。"'), ['Do not click; show family', '不要点，拿给家人看'], [['Click and type it in', '点进去填'], ['Send it to all your friends', '转发给朋友们']], B('A real delivery does not need your card number like this.', '真的快递不会这样要卡号。')],
+  ['cure', B('Someone sells a pill that "cures everything" for a lot of money.', '有人推销"包治百病"的药，很贵。'), ['Ask your doctor first', '先问医生'], [['Buy ten boxes', '买十盒'], ['Stop your own medicine', '停掉自己的药']], B('If one pill cured everything, we would all be young.', '真有这种药，大家都不会老了。')],
+  ['dizzy', B('You stand up and feel dizzy.', '站起来，觉得头晕。'), ['Sit down, and tell someone', '坐下来，告诉别人'], [['Go down the stairs', '马上下楼梯'], ['Climb on a chair', '爬上椅子']], B('Next time, get up slowly.', '下次起身，慢一点。')],
+  ['road', B('The little man at the crossing is red, but there is no car.', '过马路，红灯，但是没有车。'), ['Wait for green', '等绿灯'], [['Run across', '跑过去'], ['Stand in the road', '站到马路中间']], B('A minute is nothing.', '等一分钟，不算什么。')],
+  ['smell', B('The milk smells sour.', '牛奶闻起来酸酸的。'), ['Throw it away', '倒掉'], [['Drink it quickly', '赶快喝掉'], ['Give it to a guest', '给客人喝']], B('When in doubt, throw it out.', '不确定，就别喝。')],
+  ['hot', B('It is very hot today and you feel thirsty.', '今天很热，你觉得口渴。'), ['Drink water and stay in the shade', '喝水，待在阴凉的地方'], [['Put on a thick coat', '穿上厚外套'], ['Go for a run at noon', '中午去跑步']], B('A few sips, often.', '少量多次，慢慢喝。')],
 ];
 export function life({ seen, level, rng }) {
   const [id, big, ok, wrong, why] = fresh(LIFE.map(s => Object.assign([...s], { id: 'life-' + s[0] })), seen, rng);

@@ -74,6 +74,13 @@ const CHAT = [
   ['season', B('Which time of day do you enjoy most?', '一天里，你最喜欢什么时候？'), ['🌅 Early morning|🌅 清早', '☕ Afternoon|☕ 下午', '🌙 Evening|🌙 晚上']],
   ['mood', B('How are you feeling today?', '今天心情怎么样？'), ['😊 Good|😊 很好', '😐 So-so|😐 一般', '😔 Not so good|😔 不太好']],
   ['trip', B('If you could go back to one place, which?', '如果能回到一个地方，想回哪里？'), ['🏡 My childhood home|🏡 小时候的家', '🏫 My old school|🏫 以前的学校', '✈️ A place I travelled to|✈️ 旅行去过的地方']],
+  ['show', B('What would you like to teach a young person?', '你最想教年轻人什么？'), ['🍳 How to cook|🍳 做菜', '🔧 How to fix things|🔧 修东西', '💬 How to get on with people|💬 做人的道理']],
+  ['proud', B('What are you most proud of?', '这辈子，你最骄傲的是什么？'), ['👨‍👩‍👧 My family|👨‍👩‍👧 我的家人', '💼 My work|💼 我的工作', '🤝 The people I helped|🤝 帮过的人']],
+  ['festival', B('Which day of the year do you like best?', '一年里，你最喜欢哪一天？'), ['🧧 New Year|🧧 过年', '🎂 A birthday|🎂 生日', '🥮 Mid-Autumn|🥮 中秋']],
+  ['snack', B('What was the best treat when you were small?', '小时候，什么零食最好吃？'), ['🍬 Sweets|🍬 糖果', '🥜 Peanuts|🥜 花生', '🍧 Something cold|🍧 冰的']],
+  ['friend', B('What makes a good friend?', '好朋友，最要紧的是什么？'), ['👂 Someone who listens|👂 肯听你说话', '😄 Someone who makes me laugh|😄 会逗你笑', '🛡️ Someone I can trust|🛡️ 信得过']],
+  ['rain', B('It is raining outside. What do you feel like doing?', '外面下雨了，你想做什么？'), ['🍵 Tea by the window|🍵 在窗边喝茶', '📺 A good film|📺 看部好电影', '😴 A nap|😴 睡个午觉']],
+  ['smellgood', B('Which smell takes you back?', '哪种味道，会让你想起从前？'), ['🍚 Rice cooking|🍚 刚煮好的饭', '🌾 Grass after rain|🌾 雨后的青草', '🧼 Clean laundry|🧼 晒过的衣服']],
   ['call', B('Who shall we call this week?', '这个星期，想打电话给谁？'), ['👵 A relative|👵 亲戚', '👴 An old friend|👴 老朋友', '👧 The children|👧 孩子们']],
 ];
 export function chat({ seen, rng }) {

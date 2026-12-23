@@ -18,6 +18,18 @@ const SAY = {
     ['z12', '月到中秋分外 ___', '明', ['远', '小', '红'], '中秋的月亮最圆最亮。'],
     ['z13', '上有天堂，下有 ___', '苏杭', ['北京', '上海', '广东'], '说的是苏州和杭州。'],
     ['z14', '春眠不觉晓，处处闻啼 ___', '鸟', ['鸡', '狗', '猫'], '孟浩然的《春晓》。'],
+    ['z15', '只要功夫深，铁杵磨成 ___', '针', ['刀', '钱', '粉'], '有耐心，什么都做得成。'],
+    ['z16', '人逢喜事精神 ___', '爽', ['累', '慢', '小'], '高兴的时候，人也年轻。'],
+    ['z17', '谁知盘中餐，粒粒皆 ___', '辛苦', ['好吃', '欢喜', '平安'], '李绅的《悯农》。'],
+    ['z18', '有缘千里来相 ___', '会', ['吃', '问', '送'], '能遇见，就是缘分。'],
+    ['z19', '一个和尚挑水吃，三个和尚 ___', '没水吃', ['吃得饱', '去钓鱼', '种青菜'], '人多，也要有人动手。'],
+    ['z20', '春风又绿江南 ___', '岸', ['树', '人', '花'], '王安石的《泊船瓜洲》。'],
+    ['z21', '不听老人言，吃亏在 ___', '眼前', ['明年', '饭后', '山上'], '老人家的经验，是宝。'],
+    ['z22', '好记性不如烂 ___', '笔头', ['石头', '木头', '骨头'], '记下来，就不会忘。'],
+    ['z23', '在家靠父母，出门靠 ___', '朋友', ['鞋子', '雨伞', '运气'], '老朋友最珍贵。'],
+    ['z24', '塞翁失马，焉知非 ___', '福', ['马', '钱', '梦'], '坏事也可能变好事。'],
+    ['z25', '举头望明月，低头思 ___', '故乡', ['晚饭', '兄弟', '春天'], '你的故乡在哪里？'],
+    ['z26', '百闻不如一 ___', '见', ['听', '说', '吃'], '亲眼看过才算数。'],
   ],
   en: [
     ['e1', 'An apple a day keeps the ___ away', 'doctor', ['teacher', 'rain', 'cat'], 'Fruit is good for us.'],
@@ -32,6 +44,16 @@ const SAY = {
     ['e10', 'There is no place like ___', 'home', ['work', 'school', 'town'], 'So true.'],
     ['e11', 'Every cloud has a silver ___', 'lining', ['spoon', 'coin', 'ring'], 'Something good is hiding in there.'],
     ['e12', 'Actions speak louder than ___', 'words', ['drums', 'birds', 'cars'], 'What we do matters most.'],
+    ['e13', 'A stitch in time saves ___', 'nine', ['two', 'money', 'lunch'], 'Fix it while it is small.'],
+    ['e14', 'All that glitters is not ___', 'gold', ['glass', 'cold', 'sold'], 'Look twice before you buy.'],
+    ['e15', 'A friend in need is a friend ___', 'indeed', ['at last', 'tomorrow', 'in town'], 'You find out who they are.'],
+    ['e16', 'Birds of a feather flock ___', 'together', ['forever', 'outside', 'early'], 'We like people like us.'],
+    ['e17', 'Look before you ___', 'leap', ['sleep', 'eat', 'sing'], 'Think first.'],
+    ['e18', 'You cannot teach an old dog new ___', 'tricks', ['songs', 'names', 'shoes'], 'We are here to prove that one wrong.'],
+    ['e19', 'Where there is a will, there is a ___', 'way', ['wall', 'boat', 'cake'], 'Keep going.'],
+    ['e20', 'Laughter is the best ___', 'medicine', ['dinner', 'weather', 'teacher'], 'And no side effects.'],
+    ['e21', 'Too many cooks spoil the ___', 'broth', ['party', 'garden', 'song'], 'One boss in the kitchen.'],
+    ['e22', 'Home is where the ___ is', 'heart', ['key', 'cat', 'bus'], 'So it is.'],
   ],
 };
 export function saying({ lang, seen, level, rng }) {
@@ -51,6 +73,14 @@ const R = [
   ['r6', B('Small as a coin at night, round as a plate at mid-autumn.', '有时像圆盘，有时像小船，晚上挂在天上面。是什么？'), ['🌕', 'The moon', '月亮'], [['☀️', 'The sun', '太阳'], ['⭐', 'A star', '星星'], ['🎈', 'A balloon', '气球']], B('Full in the middle of the lunar month.', '十五的月亮十六圆。')],
   ['r7', B('Black and white coat, loves bamboo.', '黑白大衣身上穿，最爱竹子吃不完。是什么动物？'), ['🐼', 'A panda', '熊猫'], [['🐧', 'A penguin', '企鹅'], ['🐄', 'A cow', '奶牛'], ['🦓', 'A zebra', '斑马']], B('It eats most of the day.', '它一天大半时间都在吃。')],
   ['r8', B('It goes up and down the hill but never moves.', '上山下山天天在，自己从来不走开。是什么？'), ['🛣️', 'A road', '路'], [['🐐', 'A goat', '山羊'], ['🌧️', 'Rain', '雨'], ['🚲', 'A bicycle', '自行车']], B('We are the ones who move.', '走的是我们。')],
+  ['r9', B('Five brothers live together. Each has his own height and his own name.', '五个兄弟住一起，名字不同高矮不齐。是什么？'), ['🖐️', 'Fingers', '手指'], [['🦶', 'Feet', '脚'], ['👂', 'Ears', '耳朵'], ['🥢', 'Chopsticks', '筷子']], B('Give them a stretch.', '伸一伸，动一动。')],
+  ['r10', B('Two thin brothers, always together, first to taste every dish.', '兄弟两个一样长，进进出出总成双，酸甜苦辣先来尝。是什么？'), ['🥢', 'Chopsticks', '筷子'], [['👟', 'Shoes', '鞋子'], ['🧦', 'Socks', '袜子'], ['👓', 'Glasses', '眼镜']], B('One alone is no use.', '少一根都不行。')],
+  ['r11', B('It carries its house on its back and never hurries.', '背着房子走，走得慢悠悠。是什么？'), ['🐌', 'A snail', '蜗牛'], [['🐇', 'A rabbit', '兔子'], ['🐎', 'A horse', '马'], ['🐓', 'A rooster', '公鸡']], B('Always at home.', '走到哪里都是家。')],
+  ['r12', B('I have keys but open no doors. I sing when you touch me.', '有键不能开门，一碰就会唱歌。是什么？'), ['🎹', 'A piano', '钢琴'], [['🔑', 'A key', '钥匙'], ['🚪', 'A door', '门'], ['📖', 'A book', '书']], B('Eighty-eight keys and no lock.', '八十八个键，没有一把锁。')],
+  ['r13', B('Red coat, green hat, sweet inside, and little seeds on the outside.', '红衣服，绿帽子，满身都是小芝麻。是什么水果？'), ['🍓', 'A strawberry', '草莓'], [['🍌', 'A banana', '香蕉'], ['🍇', 'Grapes', '葡萄'], ['🥝', 'A kiwi', '猕猴桃']], B('Best straight from the plant.', '刚摘下来最甜。')],
+  ['r14', B('The more you take away, the bigger it gets.', '越挖越大，越填越小。是什么？'), ['🕳️', 'A hole', '洞'], [['⛰️', 'A hill', '山'], ['🎂', 'A cake', '蛋糕'], ['🎈', 'A balloon', '气球']], B('Think about it with a spade.', '拿把铲子想一想。')],
+  ['r15', B('It wakes the whole village and never owned a clock.', '头戴红帽子，天亮就唱歌，叫大家起床。是什么？'), ['🐓', 'A rooster', '公鸡'], [['🦉', 'An owl', '猫头鹰'], ['🐈', 'A cat', '猫'], ['🐟', 'A fish', '鱼']], B('Whether we like it or not.', '不想起也得起。')],
+  ['r16', B('White as cotton, floats across the sky, sometimes cries.', '像棉花，不能弹，飘在天上，会哭会散。是什么？'), ['☁️', 'A cloud', '云'], [['🐑', 'A sheep', '绵羊'], ['🪁', 'A kite', '风筝'], ['❄️', 'Snow', '雪']], B('And then we need the umbrella.', '它一哭，我们就要打伞。')],
 ];
 export function riddle({ seen, level, rng }) {
   const [id, q, ok, wrong, fact] = fresh(R.map(s => Object.assign([...s], { id: 'riddle-' + s[0] })), seen, rng);
@@ -70,6 +100,11 @@ const ODD = [
   ['wear', ['🥢', 'Chopsticks', '筷子'], B('We wear the others.', '其他都是穿戴的。'), [['👞', 'Shoes', '鞋子'], ['👕', 'Shirt', '衣服'], ['🧢', 'Cap', '帽子']]],
   ['light', ['🧹', 'Broom', '扫把'], B('The others give light.', '其他都会发光。'), [['🕯️', 'Candle', '蜡烛'], ['💡', 'Light bulb', '灯泡'], ['🏮', 'Lantern', '灯笼']]],
   ['music', ['📖', 'Book', '书'], B('The others make music.', '其他都能演奏音乐。'), [['🎹', 'Piano', '钢琴'], ['🥁', 'Drum', '鼓'], ['🎻', 'Violin', '小提琴']]],
+  ['drink', ['🍞', 'Bread', '面包'], B('The others are drinks.', '其他都是喝的。'), [['🍵', 'Tea', '茶'], ['☕', 'Coffee', '咖啡'], ['🥛', 'Milk', '牛奶']]],
+  ['round', ['📏', 'Ruler', '尺子'], B('The others are round.', '其他都是圆的。'), [['⚽', 'Ball', '球'], ['🍽️', 'Plate', '盘子'], ['🪙', 'Coin', '硬币']]],
+  ['tools', ['🍰', 'Cake', '蛋糕'], B('The others are tools.', '其他都是工具。'), [['🔧', 'Spanner', '扳手'], ['🪛', 'Screwdriver', '螺丝刀'], ['🪚', 'Saw', '锯子']]],
+  ['time', ['🧦', 'Socks', '袜子'], B('The others tell us the time or date.', '其他都能看时间日期。'), [['⌚', 'Watch', '手表'], ['📅', 'Calendar', '日历'], ['⏰', 'Alarm clock', '闹钟']]],
+  ['fire', ['🧊', 'Ice', '冰块'], B('The others are hot.', '其他都是热的。'), [['🔥', 'Fire', '火'], ['☀️', 'Sun', '太阳'], ['♨️', 'Hot spring', '温泉']]],
 ];
 export function odd({ seen, rng }) {
   const [id, bad, why, group] = fresh(ODD.map(s => Object.assign([...s], { id: 'odd-' + s[0] })), seen, rng);

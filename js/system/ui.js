@@ -16,7 +16,7 @@ const P = {
 export const icon = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[k]}"/></svg>`;
 export const telHref = n => 'tel:' + String(n).replace(/[^\d+*#]/g, '');
 
-// The teacup: tea rises as he answers (level 0..1).
+// The teacup: tea rises with each answer (level 0..1).
 export const cup = (level = 0, steam = false) => {
   const y = 176 - level * 92;
   return `<svg class="cup" viewBox="0 0 320 250" aria-hidden="true"><defs><clipPath id="in"><path d="M62 78H246Q242 160 204 186H104Q66 160 62 78Z"/></clipPath></defs>
@@ -26,4 +26,11 @@ export const cup = (level = 0, steam = false) => {
   <path d="M52 66H256l-1 12H53z" fill="#c1281d"/><path d="M218 78h26q-4 82-38 112h-18q26-34 30-112z" fill="#fff" opacity=".35"/>
   <g fill="none" stroke="#c1281d" stroke-width="3.5" stroke-linecap="round"><path d="M112 206h84"/></g>
   ${steam ? `<g class="steam" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"><path d="M112 48q14-13 0-24t0-22"/><path d="M154 44q14-13 0-24t0-22"/><path d="M196 48q14-13 0-24t0-22"/></g>` : ''}</svg>`;
+};
+
+// A simple portrait for the set-up tiles.
+export const face = (g, k = '') => {
+  const old = /grand|gong|po/.test(k), hair = old ? '#d9d4cd' : '#5a4a42', f = g === 'f', top = { m: '#40597a', f: '#a5446a', n: '#2f8a4c', y: '#b4541a' }[g];
+  return `<svg class="face" viewBox="0 0 100 100" aria-hidden="true"><path d="M14 100Q16 72 50 72T86 100Z" fill="${top}"/>${f ? `<circle cx="50" cy="15" r="11" fill="${hair}"/><path d="M22 58Q16 18 50 18T78 58Q74 68 68 66H32Q26 68 22 58Z" fill="${hair}"/>` : ''}<path d="M42 62h16v14q-8 7-16 0z" fill="#e2ab84"/><ellipse cx="50" cy="47" rx="22" ry="25" fill="#f0c19c"/>${f ? `<path d="M28 42Q32 24 50 24T72 42Q58 40 50 31Q42 40 28 42Z" fill="${hair}"/>` : g === 'm' && old ? `<path d="M27 48Q24 30 34 27Q28 38 31 48ZM73 48Q76 30 66 27Q72 38 69 48Z" fill="${hair}"/>` : `<path d="M27 44Q24 20 50 20T73 44Q68 34 60 32Q44 36 34 31Q30 36 27 44Z" fill="${hair}"/>`}
+  ${old ? '<g fill="none" stroke="#2a1a10" stroke-width="2.2"><circle cx="41" cy="47" r="7"/><circle cx="59" cy="47" r="7"/><path d="M48 47h4"/></g>' : ''}<circle cx="41" cy="47" r="2.3" fill="#2a1a10"/><circle cx="59" cy="47" r="2.3" fill="#2a1a10"/><path d="M42 59q8 7 16 0" fill="none" stroke="#a8553d" stroke-width="2.6" stroke-linecap="round"/></svg>`;
 };
