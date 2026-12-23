@@ -3,11 +3,12 @@ import { settings } from './store.js';
 import { lang } from './ui.js';
 let tts = null, ctx, ring = 0;
 if (self.claude?.use) self.claude.use('tts').then(t => { tts = t; }).catch(() => {});
-export function hush() { try { tts?.stop(); } catch {} self.speechSynthesis?.cancel(); }
+export function hush() { self.AndroidApp?.hush(); try { tts?.stop(); } catch {} self.speechSynthesis?.cancel(); }
 export async function speak(text, force = false) {
   if (!text || (!settings().voice && !force)) return;
   text = text.replace(/_+/g, lang() === 'zh' ? '，什么？' : ', what?').replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, ' ');
   hush();
+  if (self.AndroidApp?.speak(text, lang())) return;   // the phone's own voice, in the Android app
   if (tts) try { await tts.speak(text, { language: lang(), rate: .85 }); return; } catch (e) { if (['interrupted', 'viewer_stopped', 'replaced'].includes(e?.code)) return; }
   if (!self.speechSynthesis) return;
   const u = new SpeechSynthesisUtterance(text), want = lang() === 'zh' ? 'zh' : 'en';

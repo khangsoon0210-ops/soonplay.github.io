@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">喝茶时间 Tea time</string>
+    <color name="tea">#F8C53A</color>
+    <style name="App" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/tea</item>
+        <item name="android:statusBarColor">@color/tea</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:colorAccent">#C1281D</item>
+    </style>
+</resources>
