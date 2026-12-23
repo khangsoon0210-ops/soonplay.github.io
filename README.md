@@ -26,10 +26,12 @@ Short daily thinking games for an older person, and a family page that shows whe
 
 ## Android test app
 
-`android/build.sh` packs these pages into an APK that asks for no permissions and cannot go online. Everything stays on that phone. Keep the signing key out of this repository.
+`android/build.sh` packs these pages into an APK with no internet permission, so everything stays on that phone unless a person shares it. It adds the phone's own voice, notifications that ring while the app is closed (`Reminders.java`, timing in `Plan.java`), sharing and backup files. Test the timing with `android/test/run.sh`. Keep the signing key out of this repository.
 
 ## Limits for now
 
 - Reminders reach the other phone only while the app is open there.
-- It cannot lock the phone, or ring while it is closed.
+- The web version cannot ring while it is closed; the Android app can.
+- Nothing locks the phone.
+- A ticked medicine means the button was pressed, not that it was taken.
 - It is not a medical test or treatment.

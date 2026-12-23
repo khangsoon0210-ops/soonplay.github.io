@@ -1,10 +1,14 @@
 package app.teatime.family;
 
+import android.Manifest;
 import android.app.Activity;
+import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -14,14 +18,19 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Toast;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
 /** Shows the same pages as the website, from files inside the app, and adds the phone's own voice and dialler. */
 public class MainActivity extends Activity {
     private static final String HOST = "app.teatime.local";
     private static final int PICK = 1;
+    private static final int SAVE = 2;
+    private String saving;
     private WebView web;
     private TextToSpeech voice;
     private volatile boolean voiceReady;
@@ -37,6 +46,7 @@ public class MainActivity extends Activity {
                 if (voiceReady) voice.setSpeechRate(0.85f);
             }
         });
+        overLock(getIntent());
         web = new WebView(this);
         setContentView(web);
         WebSettings s = web.getSettings();
@@ -66,6 +76,73 @@ public class MainActivity extends Activity {
         public void hush() {
             if (voiceReady) voice.stop();
         }
+
+        @JavascriptInterface
+        public void remind(String plan) {
+            Reminders.save(getApplicationContext(), plan);
+        }
+
+        @JavascriptInterface
+        public boolean canNotify() {
+            return getSystemService(NotificationManager.class).areNotificationsEnabled();
+        }
+
+        @JavascriptInterface
+        public void askNotify() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    // The system asks once or twice at most; after that only its settings page can turn it on.
+                    if (Build.VERSION.SDK_INT >= 33 && !asked) requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 3);
+                    else open(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+                    asked = true;
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void share(final String text) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    open(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null));
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void save(final String name, final String text) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    saving = text;
+                    open(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE, name));
+                }
+            });
+        }
+    }
+
+    private boolean asked;
+
+    /** The third reminder may show over the lock screen; nothing else does. */
+    private void overLock(Intent i) {
+        if (Build.VERSION.SDK_INT < 27) return;
+        boolean ring = i != null && i.getBooleanExtra(Reminders.RING, false);
+        setShowWhenLocked(ring);
+        setTurnScreenOn(ring);
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        overLock(i);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] names, int[] got) {
+        super.onRequestPermissionsResult(code, names, got);
+        web.evaluateJavascript("dispatchEvent(new HashChangeEvent('hashchange'))", null); // redraw without the "allow" box
     }
 
     private class Pages extends WebViewClient {
@@ -103,16 +180,20 @@ public class MainActivity extends Activity {
         public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> done, FileChooserParams params) {
             if (picking != null) picking.onReceiveValue(null);
             picking = done;
-            if (open(params.createIntent())) return true;
-            picking = null;
-            return false;
+            try {
+                startActivityForResult(params.createIntent(), PICK);
+                return true;
+            } catch (ActivityNotFoundException e) {
+                picking = null;
+                return false;
+            }
         }
     }
 
     private boolean open(Intent i) {
         try {
-            if (Intent.ACTION_DIAL.equals(i.getAction())) startActivity(i);
-            else startActivityForResult(i, PICK);
+            if (Intent.ACTION_CREATE_DOCUMENT.equals(i.getAction())) startActivityForResult(i, SAVE);
+            else startActivity(i);
             return true;
         } catch (ActivityNotFoundException e) {
             return false;
@@ -122,9 +203,23 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == SAVE) {
+            if (result == RESULT_OK && data != null && data.getData() != null && saving != null) write(data.getData());
+            saving = null;
+            return;
+        }
         if (request != PICK || picking == null) return;
         picking.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
         picking = null;
+    }
+
+    private void write(Uri to) {
+        try (OutputStream o = getContentResolver().openOutputStream(to, "wt")) {
+            o.write(saving.getBytes(StandardCharsets.UTF_8));
+            Toast.makeText(this, R.string.saved, Toast.LENGTH_LONG).show();
+        } catch (IOException e) {
+            Toast.makeText(this, R.string.not_saved, Toast.LENGTH_LONG).show();
+        }
     }
 
     @Override

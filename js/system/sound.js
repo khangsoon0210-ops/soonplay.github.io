@@ -25,3 +25,8 @@ export function chime(loud = false) { wake(); if (ctx?.state === 'closed' || !ct
 // Rings for 30 seconds at most, and always stops when the screen changes.
 export function startRing() { stopRing(); let n = 0; chime(true); ring = setInterval(() => { if (++n > 10) return stopRing(); chime(true); }, 2800); }
 export function stopRing() { clearInterval(ring); ring = 0; }
+// Small, soft rewards. Nothing ever sounds like a mistake.
+export function sfx(k) {
+  if (!settings().sound) return; wake(); if (!ctx) return;
+  const t = ctx.currentTime, n = { good: [[784, 0], [1047, .11]], card: [[523, 0], [659, .13], [784, .26], [1047, .42]] }[k] || []; n.forEach(([f, d]) => note(f, t + d, .11));
+}

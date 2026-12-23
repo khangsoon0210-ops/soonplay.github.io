@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">喝茶时间 Tea time</string>
+    <string name="tea">Tea is ready 茶泡好了</string>
+    <string name="now">It is time 时间到了</string>
+    <string name="gentle">Gentle reminders 轻轻提醒</string>
+    <string name="loud">Louder reminders 响亮提醒</string>
+    <string name="saved">Backup saved 备份好了</string>
+    <string name="not_saved">Could not save 没有保存成功</string>
     <color name="tea">#F8C53A</color>
     <style name="App" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/tea</item>

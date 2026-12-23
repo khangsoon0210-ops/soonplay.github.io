@@ -10,7 +10,7 @@ const lerp = (a, b, k) => a + (b - a) * Math.min(1, Math.max(0, k));
 const between = (t, a, b) => (t - a) / (b - a);
 
 // a person seen from the side; (x,y) is the ground under the feet
-function person(x, y, { coat, hat, hair = '#3a2a22', legs = '#41495a', walk = 0, dir = 1, arm = 0, dress, bun, small }) {
+export function person(x, y, { coat, hat, hair = '#3a2a22', legs = '#41495a', walk = 0, dir = 1, arm = 0, dress, bun, small }) {
   const s = Math.sin(walk * 7) * (walk ? 11 : 0);
   return `<g transform="translate(${x.toFixed(1)} ${y}) scale(${dir * (small || 1)} ${small || 1})"><ellipse cx="0" cy="1" rx="22" ry="4" fill="#000" opacity=".16"/>
   <path d="M-4-42L${-5 - s} -2M4-42L${5 + s} -2" stroke="${legs}" stroke-width="9" stroke-linecap="round"/><path d="M${-9 - s} 0h12M${1 + s} 0h12" stroke="#2b211c" stroke-width="6" stroke-linecap="round"/>

@@ -4,7 +4,7 @@
 // The Android app or a Firebase version only needs a new backend with load/put/del.
 import { DEFAULTS } from './nudge.js';
 import { WHO } from '../content/who.js';
-const KEY = 'teatime:v1', COLS = ['app', 'people', 'sessions', 'videos'];
+const KEY = 'teatime:v1', COLS = ['app', 'people', 'sessions', 'videos', 'tasks', 'done'];
 const docs = new Map(), subs = new Set(), pending = new Map();
 export const store = { shared: false, ready: false, error: '', assets: null };
 const emit = () => subs.forEach(f => f());
@@ -63,6 +63,13 @@ export async function open() {
 }
 export function put(p, v) { if (!store.ready) return; const c = JSON.parse(JSON.stringify(v)); docs.set(p, c); backend.put(p, c); emit(); }
 export function del(p) { if (!store.ready) return; docs.delete(p); backend.del(p); emit(); }
+// Everything except videos, as one file the family can keep or move to another phone.
+export const backup = () => JSON.stringify({ app: 'tea-time', v: 1, at: Date.now(), docs: Object.fromEntries([...docs].filter(([k]) => !k.startsWith('videos/') && k !== 'app/nudge')) });
+export function restore(text) {
+  const o = JSON.parse(text); if (o?.app !== 'tea-time' || typeof o.docs !== 'object') throw new Error('not a backup');
+  const ok = Object.entries(o.docs).filter(([k, v]) => /^(app|people|sessions|tasks|done)\/[\w.-]{1,60}$/.test(k) && v && typeof v === 'object' && !Array.isArray(v));
+  for (const [k, v] of ok) put(k, v); return ok.length;
+}
 export const saveSettings = patch => put('app/settings', { ...docs.get('app/settings'), ...patch });
 
 // ---- photos and videos ----

@@ -4,11 +4,12 @@ import * as S from './system/store.js';
 import { mountSetup } from './system/setup.js';
 import { mountTea } from './system/tea.js';
 import { mountFamily } from './system/family.js';
+import { syncReminders } from './system/phone.js';
 
 const app = $('#app'); let leave = null;
 const go = h => { if (location.hash === '#' + h) route(); else location.hash = h; };
 function route() {
-  leave?.(); leave = null; app.onfocusout = null; delete app.dataset.key;
+  leave?.(); leave = null; document.documentElement.dataset.side = location.hash.startsWith('#family-') && S.settings().who ? 'fam' : 'tea'; app.onfocusout = null; delete app.dataset.key;
   const h = location.hash.slice(1);
   if (h === 'start' || !S.settings().who) leave = mountSetup(app, go);
   else if (h.startsWith('family-')) leave = mountFamily(app, h.slice(7));
@@ -16,4 +17,4 @@ function route() {
 }
 addEventListener('hashchange', route);
 const slow = setTimeout(() => { if ($('#boot')) $('#boot').textContent = '还在打开…… / Still opening…'; }, 9000);
-S.open().then(() => { clearTimeout(slow); document.documentElement.lang = lang() === 'zh' ? 'zh-Hans' : 'en'; route(); });
+S.open().then(() => { clearTimeout(slow); document.documentElement.lang = lang() === 'zh' ? 'zh-Hans' : 'en'; route(); S.onChange(syncReminders); syncReminders(); setInterval(syncReminders, 60000); });

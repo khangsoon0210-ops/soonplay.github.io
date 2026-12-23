@@ -2,7 +2,7 @@
 //  1 soft banner · 2 family photo + message · 3 full-screen ring · 4 family is told to call · 5 stay-here time
 // Every reminder ends: when they play, when the family stops it, or when the last step runs out.
 export const DEFAULTS = {
-  who: '', call: null, loves: [], work: '', off: [], lang: 'zh', length: 7, cur: '$', voice: true,
+  who: '', call: null, loves: [], work: '', off: [], lang: 'zh', length: 7, cur: '$', voice: true, sound: true,
   times: ['10:00', '16:00'], maxStep: 4, gapMin: 10, stayMin: 3,
   msg: null,
   callName: '', callPhone: '', emergency: '', facePhoto: '', phone: '',

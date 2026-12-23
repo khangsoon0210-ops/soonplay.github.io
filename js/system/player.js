@@ -1,17 +1,17 @@
 // Draws one sitting, round by round. Rules: never say "wrong", always offer help, people move on when they are ready.
 import { $, $$, esc, L, T, icon, cup } from './ui.js';
-import { speak, hush } from './sound.js';
+import { speak, hush, sfx } from './sound.js';
 import { videoUrl, safeSrc } from './store.js';
 
 const YES = () => { const a = [L("That's it.", '对了。'), L('Yes, well spotted.', '看得真准。'), L('Exactly.', '没错。'), L('Very good.', '很好。')]; return a[Math.floor(Math.random() * a.length)]; };
-export function play(host, rounds, { onItem, onEnd, onQuit, bare }) {
+export function play(host, rounds, { onItem, onEnd, onQuit, bare, walker = '' }) {
   let dead = false, clean = () => {};
   const quit = () => { dead = true; clean(); hush(); };
   const read = r => [r.lead && T(r.lead), r.big && T(r.big), T(r.ask)].filter(Boolean).join(' ');
   const frame = (i, r) => {
-    host.innerHTML = `${bare ? '' : `<header class="bar"><button class="ghost" id="quit">${icon('close')}<span>${L('Stop here', '先到这里')}</span></button>
-      <div class="sips" role="img" aria-label="${L(`${i + 1} of ${rounds.length}`, `第 ${i + 1} 题，共 ${rounds.length} 题`)}">${rounds.map((_, j) => `<i class="${j < i ? 'full' : j === i ? 'now' : ''}"></i>`).join('')}</div></header>`}
-      <section class="round k-${r.kind}"><div class="say"><button class="ghost" id="again">${icon('sound')}<span>${L('Read it to me', '念给我听')}</span></button></div>
+    host.innerHTML = `${bare ? '' : `<header class="bar"><button class="pill" id="quit">${icon('close')}<span>${L('Stop here', '先到这里')}</span></button><button class="pill" id="again">${icon('sound')}<span>${L('Read it to me', '念给我听')}</span></button></header>
+      ${rounds.length > 1 ? `<div class="track" role="img" aria-label="${L(`${i + 1} of ${rounds.length}`, `第 ${i + 1} 题，共 ${rounds.length} 题`)}">${rounds.map((_, j) => `<i class="${j < i ? 'full' : j === i ? 'now' : ''}"></i>`).join('')}<span class="walker" style="left:${i / (rounds.length - 1) * 100}%">${walker}</span></div>` : ''}`}
+      <section class="round k-${r.kind}">${bare ? `<div class="say"><button class="pill" id="again">${icon('sound')}<span>${L('Read it to me', '念给我听')}</span></button></div>` : ''}
       ${r.lead && !bare ? `<p class="scene">${esc(T(r.lead))}</p>` : ''}<div id="stage"></div><div id="work" aria-live="polite"></div></section>`;
     if (!bare) $('#quit').onclick = () => { quit(); onQuit(); };
     $('#again').onclick = () => speak(read(r), true); scrollTo(0, 0);
@@ -27,7 +27,7 @@ export function play(host, rounds, { onItem, onEnd, onQuit, bare }) {
   const finish = (el, r, res, label) => new Promise(ok => {
     const yes = res === 'skip' ? L('No problem.', '没关系。') : res === 'together' ? L('We did it together.', '我们一起做到了。') : r.kind === 'opinion' ? '' : YES(), txt = res === 'skip' ? '' : T(r.done).replace(/^(Yes, |对，)/, '').replace(/^./, c => c.toUpperCase());
     el.innerHTML = `<div class="done">${res === 'skip' ? '' : `<span class="tick">${icon('check')}</span>`}<p><b>${esc(yes)}</b> ${esc(txt)}</p><button class="main" id="next">${label || L('Next', '下一个')} ${icon('next')}</button></div>`;
-    speak(`${yes} ${txt}`); $('#next').onclick = () => ok(); $('#next').focus({ preventScroll: true }); $('#next').scrollIntoView({ block: 'nearest' });
+    if (['first', 'hint', 'together', 'shared'].includes(res)) sfx('good'); speak(`${yes} ${txt}`); $('#next').onclick = () => ok(); $('#next').focus({ preventScroll: true }); $('#next').scrollIntoView({ block: 'nearest' });
   });
   const foot = bare ? `<div class="foot"><button class="ghost" id="hint">${L('Give me a hint', '给我一点提示')}</button></div>` : `<div class="foot"><button class="ghost" id="hint">${L('Give me a hint', '给我一点提示')}</button><button class="ghost" id="skip">${L('Skip this one', '跳过这题')}</button></div>`;
 
