@@ -5,12 +5,14 @@ import android.app.Activity;
 import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -142,6 +144,12 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int code, String[] names, int[] got) {
         super.onRequestPermissionsResult(code, names, got);
+        if (code == 4) {
+            if (mic != null && got.length > 0 && got[0] == PackageManager.PERMISSION_GRANTED) mic.grant(mic.getResources());
+            else if (mic != null) mic.deny();
+            mic = null;
+            return;
+        }
         web.evaluateJavascript("dispatchEvent(new HashChangeEvent('hashchange'))", null); // redraw without the "allow" box
     }
 
@@ -175,7 +183,26 @@ public class MainActivity extends Activity {
         return "application/octet-stream";
     }
 
+    private PermissionRequest mic;
+
     private class Picker extends WebChromeClient {
+        /** Only the microphone, only for our own pages, and only after the person says yes. */
+        @Override
+        public void onPermissionRequest(PermissionRequest r) {
+            boolean ours = HOST.equals(r.getOrigin().getHost());
+            for (String k : r.getResources()) ours &= PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(k);
+            if (!ours) {
+                r.deny();
+                return;
+            }
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                r.grant(r.getResources());
+                return;
+            }
+            mic = r;
+            requestPermissions(new String[] {Manifest.permission.RECORD_AUDIO}, 4);
+        }
+
         @Override
         public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> done, FileChooserParams params) {
             if (picking != null) picking.onReceiveValue(null);

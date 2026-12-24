@@ -5,12 +5,13 @@ import { seeded } from '../content/kit.js';
 // Each journey has its own colours: [page, deeper, edge of cards, shadow]
 export const LOOK = {
   market: ['#ffc94a', '#f2ae1d', '#9a6410', '#d8960f'], friend: ['#8fd0e8', '#5fb4d3', '#2f6f87', '#4b9cbb'], home: ['#ffd9a0', '#f5bd6d', '#9b6428', '#dda04b'], party: ['#f9b9c6', '#ee8fa3', '#99485b', '#d97389'],
+  newyear: ['#ff9f7d', '#ee6f4e', '#8f2415', '#cf5335'], train: ['#a8d8ea', '#78b9d4', '#30657d', '#5a9dba'], fish: ['#f7cf9b', '#e8b06b', '#7d5320', '#cc9148'], night: ['#c3b1e6', '#a18bd0', '#4f3a82', '#8570b8'], clinic: ['#b5e0dc', '#84c5bf', '#2c6a66', '#66aba5'],
   cook: ['#a9dcc6', '#76c1a3', '#32705a', '#5ba888'], park: ['#b9dc8d', '#93c25c', '#4c7124', '#78a843'], work: ['#b9c8ee', '#8fa5dd', '#45588f', '#7288c4'], old: ['#e6c79c', '#d0a468', '#7d5628', '#b78a4d'],
 };
 export const wear = (el, trip) => { const c = LOOK[trip]; ['--tea', '--deep', '--edge', '--shade'].forEach((k, i) => c ? el.style.setProperty(k, c[i]) : el.style.removeProperty(k)); };
 
 // ---- journey covers: a still from the story, or a picture of its own ----
-const STILL = { market: ['market', 10.8, 3], friend: ['bus', 10, 5], home: ['laundry', 2.4, 4], party: ['birthday', 5, 2], cook: ['wok', 8, 6], park: ['pond', 4.6, 8] };
+const STILL = { market: ['market', 10.8, 3], friend: ['bus', 10, 5], home: ['laundry', 2.4, 4], party: ['birthday', 5, 2], cook: ['wok', 8, 6], park: ['pond', 4.6, 8], newyear: ['newyear', 9.9, 2], train: ['train', 2.3, 5], fish: ['fishing', 2.75, 3], night: ['night', 2.4, 6], clinic: ['clinic', 5, 4] };
 const box = body => `<svg viewBox="0 0 480 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${body}</svg>`;
 const OWN = {
   work: hero => box(`<rect width="480" height="300" fill="#cfdaf4"/><rect x="34" y="34" width="250" height="140" rx="6" fill="#2f5d50" stroke="#a9703f" stroke-width="10"/><g fill="none" stroke="#e9f2ec" stroke-width="5" stroke-linecap="round"><path d="M64 74h90M64 100h140M64 126h110"/><path d="M222 122l14 14 26-34"/></g>

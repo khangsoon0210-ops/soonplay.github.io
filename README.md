@@ -13,6 +13,8 @@ Short daily thinking games for an older person, and a family page that shows whe
 
 **Add an outing** (a themed sitting such as "Off to the market"): add one entry to `TRIPS` in the same file.
 
+**Add an animated story:** a function in `js/content/scenes2.js` that returns a `draw(t)` picture and its stops; helpers are in `draw.js`. **Tunes, papers to read and festival questions** are in `js/content/extra.js`; use only tunes that are out of copyright.
+
 **Add questions about a hobby or an old job:** one line each in `js/content/know.js`. Who can play, hobbies and jobs are listed in `js/content/who.js`.
 
 **Reminder steps** (`js/system/nudge.js`): banner, family photo and message, full-screen ring, family is told to call, stay-here time. Every reminder ends by itself. Stay-here time stays off until a family number and an emergency number are filled in.
@@ -32,6 +34,7 @@ Short daily thinking games for an older person, and a family page that shows whe
 
 - Reminders reach the other phone only while the app is open there.
 - The web version cannot ring while it is closed; the Android app can.
-- Nothing locks the phone.
+- Nothing locks the phone. The family PIN stops accidents; it is not strong protection.
+- Recorded voices play inside the app; the closed-app notification uses the phone's own sounds.
 - A ticked medicine means the button was pressed, not that it was taken.
 - It is not a medical test or treatment.

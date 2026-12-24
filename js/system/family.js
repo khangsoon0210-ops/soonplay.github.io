@@ -9,13 +9,15 @@ import { play } from './player.js';
 import { hush, wake } from './sound.js';
 import { mood, wear } from './art.js';
 import { KINDS, tasksOn, stateOf, week, report } from './daily.js';
+import { canRecord, recording, voice, playVoice, startRecord, stopRecord } from './voice.js';
+import { unlock } from './pin.js';
 import { native, canNotify, askNotify, share, canSave, saveFile } from './phone.js';
 import { RELATIONS, PETS } from '../content/memory.js';
 import { MONTHS } from '../content/daily.js';
 
 const TABS = [['today', 'today', 'Today', '今天'], ['remind', 'bell', 'Plan', '安排'], ['facts', 'people', 'Family', '家人'], ['games', 'film', 'Games', '游戏'], ['setup', 'gear', 'Set up', '设置']];
 const STEPS = () => [
-  [L('Soft banner', '轻轻提醒'), L('A small message and one quiet chime.', '一条小消息，一声轻响。')], [L('Your photo and message', '你的照片和留言'), L('Your words, read aloud.', `把你写的话念给${P.ta}听。`)],
+  [L('Soft banner', '轻轻提醒'), L('A small message and one quiet chime.', '一条小消息，一声轻响。')], [L('Your photo and message', '你的照片和留言'), voice() ? L('Your recorded voice.', '播放你录的声音。') : L('Your words, read aloud.', `把你写的话念给${P.ta}听。`)],
   [L('Full-screen ring', '全屏响铃'), L('Rings for 30 seconds. "Later" brings it back once.', '响 30 秒。按"等一下"，过一会再响一次。')], [L(`You call ${P.him}`, `你打给${P.ta}`), L('This screen tells you it is time to phone.', `这里会提醒你打电话给${P.ta}。`)],
   [L('Stay-here time', '专注时间'), L(`Fills ${P.his} screen until one easy question is done, or the time runs out. Calls always work.`, `占满${P.ta}的画面，答完一题或时间到就结束。随时可以打电话。`)]];
 let host, tab, off, timer, dirty = false, videoOpen = null, P = pronoun(), stopTry = null;
@@ -117,12 +119,16 @@ function pRemind() {
   <h2>${L('When', '时间')}</h2><div class="grid">${[0, 1, 2].map(i => field('time' + i, L(`Time ${i + 1}`, `时间 ${i + 1}`), s.times[i] || '', 'type="time"')).join('')}
   ${select('gap', L('Wait between steps', '每一步间隔'), s.gapMin, [[.5, L('30 seconds (to try it out)', '30 秒(试试看)')], [5, L('5 minutes', '5 分钟')], [10, L('10 minutes', '10 分钟')], [20, L('20 minutes', '20 分钟')], [30, L('30 minutes', '30 分钟')]])}${select('stay', L('Longest stay-here time', '专注时间最长'), s.stayMin, [[1, L('1 minute', '1 分钟')], [3, L('3 minutes', '3 分钟')], [5, L('5 minutes', '5 分钟')]])}</div>
   <h2>${L('What the reminder says', '提醒要说的话')}</h2><p>${L('Asking for help often works better than saying "go and play".', `请${P.ta}帮忙，通常比叫${P.ta}去玩更有用。`)}</p><div class="grid two">${field('msgzh', '中文', s.msg.zh)}${field('msgen', 'English', s.msg.en)}</div>
+  <h2>${L('Or say it in your own voice', '或者，用你自己的声音说')}</h2><p>${L('A voice they love works better than any alarm. Up to 15 seconds.', '熟悉的声音，比什么铃声都管用。最长 15 秒。')}</p>
+  <div class="row">${canRecord() ? `<button class="${recording() ? 'main' : 'second'}" id="rec">${recording() ? L('Recording… tap to stop', '录音中……按一下停止') : voice() ? L('Record again', '重新录') : L('Record', '开始录音')}</button>` : `<span class="small">${L('Recording works in the Android app.', '录音功能请用安卓应用。')}</span>`}${voice() && !recording() ? `<button class="second" id="hear">${icon('sound')} ${L('Listen', '听一听')}</button><button class="ghost del" id="novoice">${L('Remove', '删除')}</button>` : ''}<span id="recm" role="status"></span></div>
   <div class="photoline">${S.safeSrc(s.facePhoto) ? `<img src="${S.safeSrc(s.facePhoto)}" alt="">` : ''}${upload('face', s.facePhoto ? L('Change photo', '换照片') : L('Add your photo', '加你的照片'), 'image/*')}</div>`;
 }
 const upload = (id, text, accept) => S.canUpload() ? `<label class="second file" for="${id}">${text}<input id="${id}" type="file" accept="${accept}"></label>` : `<span class="small">${L('Photos and videos can be added by the page owner only.', '只有页面主人可以上传照片和影片。')}</span>`;
 const upl = (id, save, then) => { const e = document.getElementById(id); if (e) e.onchange = async () => { const f = e.files[0]; if (!f) return; const l = e.closest('.file'); l.firstChild.textContent = L('Saving…', '保存中……'); try { then(await save(f), f); } catch (x) { l.firstChild.textContent = L('That did not work. Try another file.', '没有成功，请换一个文件。') + (x?.message && S.store.shared ? ` (${x.message})` : ''); } }; };
 function bRemind() {
-  bTasks();
+  bTasks(); const say = t => { if ($('#recm')) $('#recm').textContent = t; };
+  if ($('#rec')) $('#rec').onclick = async () => { if (recording()) return stopRecord(); try { await startRecord(ok => { draw(); say(ok ? L('Saved.', '录好了。') : L('That did not work. Please try again.', '没有录成功，请再试一次。')); }); draw(); } catch { say(L('The microphone is not allowed. Allow it in the phone settings.', '麦克风没有打开，请到手机设置里允许。')); } };
+  if ($('#hear')) $('#hear').onclick = playVoice; if ($('#novoice')) $('#novoice').onclick = () => S.del('app/voice');
   const save = S.saveSettings; $$('[name=max]').forEach(r => r.onchange = () => { document.activeElement.blur(); save({ maxStep: +r.value }); });
   const times = () => save({ times: [0, 1, 2].map(i => $('#time' + i).value).filter(Boolean).sort() }); [0, 1, 2].forEach(i => on('time' + i, times));
   on('gap', v => save({ gapMin: +v })); on('stay', v => save({ stayMin: +v })); on('msgzh', v => save({ msgOwn: true, msg: { ...S.settings().msg, zh: v } })); on('msgen', v => save({ msgOwn: true, msg: { ...S.settings().msg, en: v } }));
@@ -199,14 +205,16 @@ function pSetup() {
   <div class="row"><a class="second" href="#start">${L('Change who plays, hobbies or work', '更改玩的人、爱好或工作')}</a><span>${[...s.loves.map(k => LOVES[k]), WORK[s.work]].filter(Boolean).map(([p, t]) => `${p} ${esc(T(t))}`).join(' · ')}</span></div>
   <h2>${L('Calls that always work on the game side', '游戏画面里，随时可以打的电话')}</h2><div class="grid">${field('cn', L('Who to call first', '第一个打给谁'), s.callName)}${field('cp', L('Their number', '电话号码'), s.callPhone, 'type="tel"')}${field('em', L('Emergency number in your country', '你们国家的紧急电话'), s.emergency, 'type="tel" placeholder="999 / 995 / 112 / 120"')}</div>
   <h2>${L('Tea time', '喝茶时间')}</h2><div class="grid">${select('len', L('How long', '长度'), s.length, [[4, L('Short: 4 rounds', '短：4 题')], [7, L('Normal: 7 rounds', '一般：7 题')], [10, L('Long: 10 rounds', '长：10 题')]])}${select('cur', L('Money', '钱币'), s.cur, [['$', '$'], ['RM', 'RM'], ['S$', 'S$'], ['¥', '¥'], ['NT$', 'NT$'], ['HK$', 'HK$'], ['£', '£']])}<label class="check" for="vo"><input id="vo" type="checkbox" ${s.voice ? 'checked' : ''}><span>${L('Read questions aloud', '把题目念出来')}</span></label><label class="check" for="so"><input id="so" type="checkbox" ${s.sound ? 'checked' : ''}><span>${L('Soft sounds', '轻柔的音效')}</span></label></div>
+  <h2>${L('Family PIN', '家人密码')}</h2><p>${L('Four digits to open this side, so it is not opened by accident.', '打开这一边要输入四位数字，免得不小心按进来。')}</p><div class="grid">${field('pin', L('PIN (leave empty for none)', '密码（不需要就留空）'), s.pin || '', 'inputmode="numeric" maxlength="4" autocomplete="off"')}</div><p class="small" id="pinm" role="status">${s.pin && !s.callPhone ? L('Add a first-call number above. You can use it if you forget the PIN.', '请在上面填第一个电话，忘记密码时可以用它打开。') : ''}</p>
   <h2>${L('Backup', '备份')}</h2><p>${L('One file with the family facts, photos, tasks and records. Use it to move to another phone. Videos are not included. Keep it private.', '一个文件，包括家人资料、照片、安排和记录，换手机时用。不包括影片。请自己收好。')}</p><div class="row">${canSave() ? `<button class="second" id="bk">${icon('save')} ${L('Save a backup', '保存备份')}</button>` : ''}<label class="second file" for="rs">${L('Load a backup', '读取备份')}<input id="rs" type="file" accept=".json,application/json"></label><span id="bkm" role="status"></span></div>
-  <h2>${L('What is stored', '存了什么')}</h2><p>${S.store.shared ? L('Family facts, photos, videos and play records are saved with this private page. Anyone you share the page with can see them.', '家人资料、照片、影片和游戏记录，都存在这个私人页面里。你把页面分享给谁，谁就看得到。') : L('Everything stays in this browser. Clearing the browser removes it.', '所有资料只存在这个浏览器，清除浏览器就没了。')} ${L('It records only play inside this app: no location, calls or other apps.', `只记录${P.ta}在这里做的事，不记录位置、通话或其他应用。`)}</p>`;
+  <h2>${L('What is stored', '存了什么')}</h2><p>${S.store.shared ? L('Family facts, photos, videos and play records are saved with this private page. Anyone you share the page with can see them.', '家人资料、照片、影片和游戏记录，都存在这个私人页面里。你把页面分享给谁，谁就看得到。') : L('Everything stays on this device. Clearing the app data removes it.', '所有资料只存在这台设备，清除应用资料就没了。')} ${L('It records only play inside this app: no location, calls or other apps.', `只记录${P.ta}在这里做的事，不记录位置、通话或其他应用。`)}</p>`;
 }
 function bSetup() {
   const save = S.saveSettings, call = x => save({ call: { ...S.settings().call, ...x } });
   on('dzh', v => v && call({ zh: v })); on('den', v => v && call({ en: v })); on('dph', v => save({ phone: v })); on('lng', v => save({ lang: v })); on('cn', v => save({ callName: v }));
   const guard = x => { const s = { ...S.settings(), ...x }; save({ ...x, ...(s.maxStep === 5 && !(s.callPhone && s.emergency) ? { maxStep: 4 } : {}) }); };
   on('cp', v => guard({ callPhone: v })); on('em', v => guard({ emergency: v })); on('len', v => save({ length: +v })); on('cur', v => save({ cur: v })); on('vo', v => save({ voice: v })); on('so', v => save({ sound: v }));
+  on('pin', v => { if (v && !/^\d{4}$/.test(v)) { $('#pinm').textContent = L('Please use exactly 4 digits.', '请输入刚好四个数字。'); return; } if (v) unlock(); save({ pin: v }); });
   if ($('#bk')) $('#bk').onclick = () => saveFile(`tea-time-${N.dayKey(new Date())}.json`, S.backup());
   $('#rs').onchange = async e => { const f = e.target.files[0]; if (!f) return; let m; try { const n = S.restore(await f.text()); m = L(`Loaded ${n} items.`, `读取了 ${n} 项。`); } catch { m = L('This is not a Tea time backup.', '这不是喝茶时间的备份文件。'); } $('#bkm').textContent = m; };
 }

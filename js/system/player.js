@@ -1,6 +1,6 @@
 // Draws one sitting, round by round. Rules: never say "wrong", always offer help, people move on when they are ready.
 import { $, $$, esc, L, T, icon, cup } from './ui.js';
-import { speak, hush, sfx } from './sound.js';
+import { speak, hush, sfx, playTune, stopTune } from './sound.js';
 import { videoUrl, safeSrc } from './store.js';
 
 const YES = () => { const a = [L("That's it.", '对了。'), L('Yes, well spotted.', '看得真准。'), L('Exactly.', '没错。'), L('Very good.', '很好。')]; return a[Math.floor(Math.random() * a.length)]; };
@@ -55,6 +55,14 @@ export function play(host, rounds, { onItem, onEnd, onQuit, bare, walker = '' })
       s.innerHTML = `<div class="note"><b>${esc(T(r.from))}</b>${r.items ? things(r.items) : `<p>${esc(T(r.note))}</p>`}</div>`; w.innerHTML = `<h2>${esc(T(r.ask))}</h2><button class="main" id="ok">${L("I've read it", '我看完了')} ${icon('next')}</button>`;
       speak(`${T(r.ask)} ${T(r.note)}`); $('#ok').onclick = () => ok({ r: 'read', silent: true });
     }),
+    // listen, then name it
+    tune: async (r, s, w) => {
+      const hue = ['#c1281d', '#f0b81c', '#2563b8', '#2e7d46', '#a5446a'], low = Math.min(...r.notes.map(n => n[0])), high = Math.max(...r.notes.map(n => n[0]));
+      s.innerHTML = `<div class="tunebox"><div class="staff">${r.notes.map(([n], i) => `<i style="left:${4 + i / (r.notes.length - 1) * 92}%;bottom:${10 + (n - low) / (high - low || 1) * 74}%;background:${hue[i % 5]}"></i>`).join('')}</div><button class="second" id="hear">${icon('sound')} ${L('Play it again', '再听一次')}</button></div>`;
+      const dots = $$('.staff i', s), hear = () => playTune(r.notes, r.bpm, i => dots.forEach((d, k) => d.classList.toggle('on', k === i))); let t = setTimeout(hear, 2600);
+      clean = () => { clearTimeout(t); stopTune(); }; $('#hear', s).onclick = () => { clearTimeout(t); hush(); hear(); };
+      speak(read(r)); const a = await choose(w, r, async () => { await new Promise(ok => { t = setTimeout(ok, 1500); }); hear(); }); clearTimeout(t); stopTune(); return a;
+    },
     // look at the table, then one thing is gone
     look: async (r, s, w) => {
       const show = (xs, gap) => { s.innerHTML = `<div class="table">${things(xs)}${gap ? '<b class="gap">?</b>' : ''}</div>`; };

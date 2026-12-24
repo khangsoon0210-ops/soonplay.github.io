@@ -3,6 +3,7 @@ import { $, setLang, lang } from './system/ui.js';
 import * as S from './system/store.js';
 import { mountSetup } from './system/setup.js';
 import { mountTea } from './system/tea.js';
+import { locked, lock, mountPin } from './system/pin.js';
 import { mountFamily } from './system/family.js';
 import { syncReminders } from './system/phone.js';
 
@@ -11,9 +12,9 @@ const go = h => { if (location.hash === '#' + h) route(); else location.hash = h
 function route() {
   leave?.(); leave = null; document.documentElement.dataset.side = location.hash.startsWith('#family-') && S.settings().who ? 'fam' : 'tea'; app.onfocusout = null; delete app.dataset.key;
   const h = location.hash.slice(1);
-  if (h === 'start' || !S.settings().who) leave = mountSetup(app, go);
-  else if (h.startsWith('family-')) leave = mountFamily(app, h.slice(7));
-  else leave = mountTea(app);
+  if (!S.settings().who || h === 'start' && !locked()) leave = mountSetup(app, go);
+  else if (h.startsWith('family-')) { if (locked()) { document.documentElement.dataset.side = 'tea'; leave = mountPin(app, route); } else leave = mountFamily(app, h.slice(7)); }
+  else { lock(); leave = mountTea(app); }
 }
 addEventListener('hashchange', route);
 const slow = setTimeout(() => { if ($('#boot')) $('#boot').textContent = '还在打开…… / Still opening…'; }, 9000);

@@ -55,7 +55,7 @@ A button has come off. What do you need?|扣子掉了，需要什么？ ; Needle
 Which animal carries a hump across the desert?|沙漠里，背上有驼峰的是？ ; Camel|骆驼 ; Horse|马 ; Cow|牛 ; It can go days without water.|好几天不喝水也行。
 Which bird is awake at night?|哪种鸟晚上不睡觉？ ; Owl|猫头鹰 ; Rooster|公鸡 ; Pigeon|鸽子 ; It can turn its head very far round.|它的头能转好大一圈。
 A dog wags its tail. How does it feel?|狗摇尾巴，通常是什么心情？ ; Happy|高兴 ; Thirsty|口渴 ; Sleepy|想睡 ; Somebody just came home.|准是有人回家了。
-Which baby grows up to be a frog?|哪一个长大会变青蛙？ ; Tadpole|蝌蚪 ; Chick|小鸡 ; Kitten|小猫 ; First the back legs, then the front.|先长后腿，再长前腿。
+Which one grows up to be a frog?|哪一个长大会变青蛙？ ; Tadpole|蝌蚪 ; Chick|小鸡 ; Kitten|小猫 ; First the back legs, then the front.|先长后腿，再长前腿。
 Which one comes first in the Chinese zodiac?|十二生肖排第一的是？ ; Rat|鼠 ; Dragon|龙 ; Pig|猪 ; It rode over on the ox, the story goes.|听说它是坐在牛背上赢的。`),
   story: pack('story', `
 What does the Monkey King fight with?|孙悟空用什么兵器？ ; A golden staff|金箍棒 ; A bow|弓箭 ; An umbrella|雨伞 ; It can shrink to the size of a needle.|能变得像绣花针一样小。

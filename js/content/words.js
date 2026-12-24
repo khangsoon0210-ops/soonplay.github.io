@@ -30,6 +30,16 @@ const SAY = {
     ['z24', '塞翁失马，焉知非 ___', '福', ['马', '钱', '梦'], '坏事也可能变好事。'],
     ['z25', '举头望明月，低头思 ___', '故乡', ['晚饭', '兄弟', '春天'], '你的故乡在哪里？'],
     ['z26', '百闻不如一 ___', '见', ['听', '说', '吃'], '亲眼看过才算数。'],
+    ['z27', '每逢佳节倍思 ___', '亲', ['乡', '家', '书'], '王维的诗，过节最想家人。'],
+    ['z28', '一年之计在于 ___', '春', ['冬', '夜', '钱'], '一天之计在于晨。'],
+    ['z29', '瑞雪兆丰 ___', '年', ['收', '雨', '田'], '下了好雪，来年收成好。'],
+    ['z30', '千里送鹅毛，礼轻情意 ___', '重', ['轻', '长', '远'], '心意最要紧。'],
+    ['z31', '老骥伏枥，志在千 ___', '里', ['年', '山', '家'], '曹操的诗，年纪大，志气更大。'],
+    ['z32', '欲穷千里目，更上一层 ___', '楼', ['山', '树', '车'], '王之涣的《登鹳雀楼》。'],
+    ['z33', '海内存知己，天涯若比 ___', '邻', ['家', '人', '海'], '老朋友，再远也像在隔壁。'],
+    ['z34', '有志者事竟 ___', '成', ['难', '多', '早'], '只要肯做，就会成功。'],
+    ['z35', '清官难断家务 ___', '事', ['钱', '人', '门'], '家里的事，自己最清楚。'],
+    ['z36', '夕阳无限好，只是近黄 ___', '昏', ['河', '山', '金'], '晚霞最好看，值得慢慢看。'],
   ],
   en: [
     ['e1', 'An apple a day keeps the ___ away', 'doctor', ['teacher', 'rain', 'cat'], 'Fruit is good for us.'],
@@ -54,6 +64,12 @@ const SAY = {
     ['e20', 'Laughter is the best ___', 'medicine', ['dinner', 'weather', 'teacher'], 'And no side effects.'],
     ['e21', 'Too many cooks spoil the ___', 'broth', ['party', 'garden', 'song'], 'One boss in the kitchen.'],
     ['e22', 'Home is where the ___ is', 'heart', ['key', 'cat', 'bus'], 'So it is.'],
+    ['e23', 'The more the ___', 'merrier', ['colder', 'later', 'sleepier'], 'Come one, come all.'],
+    ['e24', 'You are never too old to ___', 'learn', ['shrink', 'fly', 'rust'], 'You prove it every day.'],
+    ['e25', 'A penny saved is a penny ___', 'earned', ['lost', 'eaten', 'found'], 'Look after the small coins.'],
+    ['e26', 'Still waters run ___', 'deep', ['fast', 'cold', 'dry'], 'Quiet people think a lot.'],
+    ['e27', 'All roads lead to ___', 'Rome', ['work', 'bed', 'school'], 'There is more than one way.'],
+    ['e28', 'Strike while the iron is ___', 'hot', ['cheap', 'new', 'wet'], 'Now is the moment.'],
   ],
 };
 export function saying({ lang, seen, level, rng }) {
@@ -80,6 +96,12 @@ const R = [
   ['r13', B('Red coat, green hat, sweet inside, and little seeds on the outside.', '红衣服，绿帽子，满身都是小芝麻。是什么水果？'), ['🍓', 'A strawberry', '草莓'], [['🍌', 'A banana', '香蕉'], ['🍇', 'Grapes', '葡萄'], ['🥝', 'A kiwi', '猕猴桃']], B('Best straight from the plant.', '刚摘下来最甜。')],
   ['r14', B('The more you take away, the bigger it gets.', '越挖越大，越填越小。是什么？'), ['🕳️', 'A hole', '洞'], [['⛰️', 'A hill', '山'], ['🎂', 'A cake', '蛋糕'], ['🎈', 'A balloon', '气球']], B('Think about it with a spade.', '拿把铲子想一想。')],
   ['r15', B('It wakes the whole village and never owned a clock.', '头戴红帽子，天亮就唱歌，叫大家起床。是什么？'), ['🐓', 'A rooster', '公鸡'], [['🦉', 'An owl', '猫头鹰'], ['🐈', 'A cat', '猫'], ['🐟', 'A fish', '鱼']], B('Whether we like it or not.', '不想起也得起。')],
+  ['r17', B('Dressed in red, it stands at the door and swallows letters.', '穿红衣，站路边，只吃信，不吃饭。是什么？'), ['📮', 'A postbox', '邮筒'], [['🚒', 'A fire engine', '消防车'], ['🍎', 'An apple', '苹果'], ['🎈', 'A balloon', '气球']], B('Remember writing to it?', '还记得写信的日子吗？')],
+  ['r18', B('I follow you in the sun and hide when it is dark.', '你走它也走，你停它也停，天一黑就不见。是什么？'), ['👤', 'Your shadow', '影子'], [['🐕', 'A dog', '小狗'], ['🚗', 'A car', '汽车'], ['🧒', 'A child', '小孩']], B('Longest in the evening.', '傍晚的时候最长。')],
+  ['r19', B('Thin skin, sweet inside, a bunch of little lanterns hanging from a vine.', '藤上挂着一串串，又圆又甜紫灯笼。是什么水果？'), ['🍇', 'Grapes', '葡萄'], [['🍉', 'A watermelon', '西瓜'], ['🍌', 'A banana', '香蕉'], ['🍍', 'A pineapple', '菠萝']], B('One is never enough.', '吃了一颗还想吃。')],
+  ['r20', B('It has wings but no feathers, and carries people over the sea.', '有翅膀没羽毛，载着人们天上跑。是什么？'), ['✈️', 'An aeroplane', '飞机'], [['🦅', 'An eagle', '老鹰'], ['🦋', 'A butterfly', '蝴蝶'], ['🚢', 'A ship', '轮船']], B('Where did your first one take you?', '你第一次坐飞机去哪里？')],
+  ['r21', B('Green outside, red inside, black dots all through it. Cold is best.', '绿衣裳，红肚皮，里面藏着黑珠子，夏天吃它最凉快。'), ['🍉', 'A watermelon', '西瓜'], [['🍓', 'A strawberry', '草莓'], ['🥝', 'A kiwi', '猕猴桃'], ['🍎', 'An apple', '苹果']], B('Tap it and listen.', '拍一拍，听声音就知道甜不甜。')],
+  ['r22', B('The more people use it, the shorter it gets. It gives light for others.', '身子白又长，头上发红光，自己流着泪，把别人照亮。'), ['🕯️', 'A candle', '蜡烛'], [['💡', 'A light bulb', '灯泡'], ['⭐', 'A star', '星星'], ['🖍️', 'A crayon', '蜡笔']], B('Like a good teacher.', '就像好老师。')],
   ['r16', B('White as cotton, floats across the sky, sometimes cries.', '像棉花，不能弹，飘在天上，会哭会散。是什么？'), ['☁️', 'A cloud', '云'], [['🐑', 'A sheep', '绵羊'], ['🪁', 'A kite', '风筝'], ['❄️', 'Snow', '雪']], B('And then we need the umbrella.', '它一哭，我们就要打伞。')],
 ];
 export function riddle({ seen, level, rng }) {

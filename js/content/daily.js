@@ -51,6 +51,9 @@ const ORDER = [
   ['wash', B('Washing clothes', '洗衣服'), [['🧺', 'Collect the clothes', '收集脏衣服'], ['🧼', 'Add soap and wash', '加洗衣液，洗'], ['☀️', 'Hang them in the sun', '晒太阳'], ['👔', 'Fold them away', '叠好收起来']]],
   ['plant', B('Growing a plant', '种一棵菜'), [['🕳️', 'Dig a hole', '挖个小洞'], ['🌰', 'Drop in the seed', '放种子'], ['💧', 'Water it', '浇水'], ['🥬', 'Pick the vegetables', '收菜']]],
   ['letter', B('Posting a parcel', '寄包裹'), [['📦', 'Pack the box', '装箱'], ['✍️', 'Write the address', '写地址'], ['🏤', 'Go to the post office', '去邮局'], ['😊', 'Your friend opens it', '朋友收到了']]],
+  ['newyear', B('Getting ready for New Year', '准备过年'), [['🧹', 'Clean the house', '大扫除'], ['🏮', 'Hang the lanterns and couplets', '挂灯笼，贴春联'], ['🍲', 'Eat the reunion dinner', '吃团圆饭'], ['🧧', 'Give out red packets', '发红包']]],
+  ['fishing', B('Going fishing', '去钓鱼'), [['🪱', 'Put bait on the hook', '挂鱼饵'], ['🎣', 'Cast the line', '抛竿'], ['⏳', 'Wait quietly', '静静地等'], ['🐟', 'Pull in the fish', '收竿，鱼来了']]],
+  ['travel', B('Going on a trip', '出门旅行'), [['🧳', 'Pack the case', '收拾行李'], ['🎫', 'Show the ticket', '检票'], ['🚆', 'Ride the train', '坐火车'], ['📷', 'Take photos', '到了，拍照']]],
   ['bath', B('Having a wash', '洗澡'), [['🛁', 'Check the water is not too hot', '试试水温'], ['🧼', 'Soap and rinse', '抹肥皂，冲干净'], ['🧻', 'Dry yourself', '擦干身体'], ['👕', 'Put on clean clothes', '换上干净衣服']]],
   ['photo', B('A family photo', '拍全家福'), [['📞', 'Ask everyone to come', '叫大家来'], ['👨‍👩‍👧', 'Stand close together', '站在一起'], ['📸', 'Say cheese!', '说"茄子"！'], ['🖼️', 'Hang it on the wall', '挂在墙上']]],
   ['market', B('Going to the market', '去菜市场'), [['📝', 'Write the list', '写购物单'], ['🥬', 'Choose the vegetables', '挑菜'], ['💰', 'Pay for them', '付钱'], ['🍲', 'Cook them at home', '回家做菜']]],
@@ -58,8 +61,8 @@ const ORDER = [
   ['doctor', B('Seeing the doctor', '看医生'), [['📞', 'Make an appointment', '预约'], ['🪑', 'Wait for your name', '等叫号'], ['🩺', 'Talk to the doctor', '跟医生说'], ['💊', 'Collect the medicine', '拿药']]],
   ['tree', B('From seed to fruit', '从种子到果实'), [['🌰', 'Seed', '种子'], ['🌱', 'Little shoot', '小苗'], ['🌳', 'Big tree', '大树'], ['🍎', 'Fruit', '结果']]],
 ];
-export function order({ seen, level, rng }) {
-  const [id, title, all] = fresh(ORDER.map(s => Object.assign([...s], { id: 'order-' + s[0] })), seen, rng);
+export function order({ seen, level, rng, want }) {
+  const list = ORDER.map(s => Object.assign([...s], { id: 'order-' + s[0] })), [id, title, all] = list.find(s => s[0] === want) || fresh(list, seen, rng);
   const steps = (level === 1 ? [all[0], all[1], all[3]] : all).map(([pic, en, zh], i) => ({ n: i, pic, t: B(en, zh) }));
   return { id: 'order-' + id, kind: 'order', skill: 'planning', big: title, ask: B('What do we do first? Then what?', '先做什么？再做什么？'), steps, cards: shuffle(steps, rng),
     hint: B('Picture yourself doing it. What do your hands reach for?', '想象自己正在做，手先去拿什么？'), done: B('That is the way to do it.', '就是这个顺序。') };

@@ -6,6 +6,7 @@ import { play } from './player.js';
 import { speak, hush, wake, chime, startRing, stopRing, sfx } from './sound.js';
 import { room, cover, wear, postmark, mood } from './art.js';
 import { KINDS, tasksOn, stateOf, dueNow, postcards } from './daily.js';
+import { voice, playVoice } from './voice.js';
 import { WHO } from '../content/who.js';
 import { RELATIONS } from '../content/memory.js';
 import { buildSession, easyOne, TRIPS, tripsFor, nextTrip } from '../content/index.js';
@@ -79,7 +80,8 @@ function planPage() {
 function callPage() {
   const s = S.settings(), ps = S.people().filter(p => p.kind !== 'pet' && p.name && p.phone), first = s.callPhone && !ps.some(p => p.phone === s.callPhone);
   const tile = (name, tel, sub, photo) => `<a href="${esc(telHref(tel))}">${photo ? `<img src="${photo}" alt="">` : `<span class="init">${esc([...name][0] || '?')}</span>`}<b>${esc(name)}</b><small>${esc(sub)}</small><span class="num2">${icon('phone')} ${esc(tel)}</span></a>`;
-  page(L('Who shall we call?', '想打给谁？'), ps.length || first ? L('Tap a face to call.', '按一下照片就能打。') : L('Your family can add numbers here.', '请家人把电话加进来。'), `<div class="book">${first ? tile(s.callName || L('Family', '家人'), s.callPhone, '', S.safeSrc(s.facePhoto)) : ''}${ps.map(p => tile(p.name, p.phone, T(RELATIONS[p.relation]), S.safeSrc(p.photo))).join('')}</div>${s.emergency ? `<a class="call sos" href="${esc(telHref(s.emergency))}">${icon('phone')}<span>${L('Emergency', '紧急求助')}<small>${esc(s.emergency)}</small></span></a>` : ''}`);
+  page(L('Who shall we call?', '想打给谁？'), ps.length || first ? L('Tap a face to call.', '按一下照片就能打。') : L('Your family can add numbers here.', '请家人把电话加进来。'), `<div class="book">${first ? tile(s.callName || L('Family', '家人'), s.callPhone, '', S.safeSrc(s.facePhoto)) : ''}${ps.map(p => tile(p.name, p.phone, T(RELATIONS[p.relation]), S.safeSrc(p.photo))).join('')}</div>${voice() ? `<button class="second hearme" id="hearme">${icon('sound')} ${L(`Hear a message from ${esc(s.callName || 'your family')}`, `听${esc(s.callName || '家人')}的留言`)}</button>` : ''}${s.emergency ? `<a class="call sos" href="${esc(telHref(s.emergency))}">${icon('phone')}<span>${L('Emergency', '紧急求助')}<small>${esc(s.emergency)}</small></span></a>` : ''}`);
+  if ($('#hearme')) $('#hearme').onclick = () => { hush(); playVoice(); };
 }
 
 // ---- postcards: one for every journey finished ----
@@ -131,5 +133,5 @@ function overlay(n, s) {
   }
   o.innerHTML = `<div class="card">${pic}<p class="msg">${esc(n.step === 4 ? L(`${s.callName || 'Your family'} will call you soon. Or shall we start now?`, `${s.callName || '家人'}等一下会打给你。要不要现在就开始？`) : msg)}</p><button class="main" id="yes">${L('OK, let us start', '好，开始吧')}</button><button class="ghost" id="later">${L('Later', '等一下')}</button>${n.step > 2 ? calls() : ''}</div>`;
   document.body.append(o); $('#yes').onclick = () => begin(); $('#later').onclick = () => { stopRing(); hush(); S.put('app/nudge', N.snooze(S.get('app/nudge'), Date.now())); };
-  if (n.step === 3) startRing(); else chime(); if (n.step >= 2) setTimeout(() => shown && speak(msg), n.step === 3 ? 2600 : 1200);
+  if (n.step === 3) startRing(); else chime(); if (n.step >= 2) setTimeout(() => shown && (voice() && n.step !== 4 ? (stopRing(), playVoice()) : speak(msg)), n.step === 3 ? 6000 : 1200);
 }
