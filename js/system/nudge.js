@@ -5,7 +5,7 @@ export const DEFAULTS = {
   who: '', call: null, loves: [], work: '', off: [], lang: 'zh', length: 7, cur: '$', voice: true, sound: true,
   times: ['10:00', '16:00'], maxStep: 4, gapMin: 10, stayMin: 3,
   msg: null,
-  callName: '', callPhone: '', emergency: '', facePhoto: '', phone: '', pin: '',
+  callName: '', callPhone: '', emergency: '', facePhoto: '', phone: '', pin: '', size: 1,
 };
 export const gapMs = s => s.gapMin * 60000;
 const hm = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;

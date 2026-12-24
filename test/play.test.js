@@ -1,0 +1,13 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { TRIPS, PLACES, nextTrip } from '../js/content/index.js'; import { season, TUNES } from '../js/content/extra.js'; import { jigsaw, match, move, beat } from '../js/content/play.js'; import { seeded } from '../js/content/kit.js';
+import { cover, room, LOOK } from '../js/system/art.js';
+test('every journey has a place on the page, its own colours and a picture', () => { assert.deepEqual(PLACES.flatMap(p => p[1]).sort(), Object.keys(TRIPS).sort()); for (const k in TRIPS) { assert.ok(LOOK[k], k); assert.doesNotMatch(cover(k, 'grandma'), /NaN|undefined/, k); } });
+test('festival journeys come up in their own weeks only', () => {
+  assert.equal(season(new Date(2027, 1, 7, 12)), 'newyear'); assert.equal(season(new Date(2026, 8, 25, 12)), 'moon'); assert.equal(season(new Date(2026, 11, 24, 12)), '');
+  const d = new Date(2027, 1, 7, 12); assert.equal(nextTrip({}, [], 0, d), 'newyear'); assert.notEqual(nextTrip({}, [{ trip: 'newyear', start: +d - 864e5 }], 0, d), 'newyear'); assert.notEqual(nextTrip({}, [], 0, new Date(2026, 11, 24)), 'newyear');
+});
+test('the room draws at any hour, in any season', () => { for (const m of [0, 1, 4, 7, 8, 10]) for (const h of [3, 7, 12, 18, 22]) assert.doesNotMatch(room({ now: new Date(2027, m, 9, h) }), /NaN|undefined/); });
+test('a jigsaw always starts mixed up and has every piece once', () => { for (let i = 0; i < 80; i++) for (const level of [1, 2, 3]) { const r = jigsaw({ level, rng: seeded(i), seen: new Set(), who: 'dad', people: i % 2 ? [{ id: 'p', name: 'Mei', photo: 'x' }] : [] }); assert.deepEqual([...r.order].sort((a, b) => a - b), [...Array(r.cols * r.rows).keys()]); assert.ok(r.order.some((x, k) => x !== k)); assert.ok(r.photo || r.picture); } });
+test('memory cards come in exact pairs', () => { for (let i = 0; i < 30; i++) for (const level of [1, 2, 3]) { const r = match({ level, rng: seeded(i) }), c = {}; r.cards.forEach(x => c[x.pic] = (c[x.pic] || 0) + 1); assert.ok(Object.values(c).every(n => n === 2) && r.cards.length === r.pairs * 2); } });
+test('stretches draw cleanly and the drum has a countable rhythm', () => { for (let i = 0; i < 20; i++) { const m = move({ level: 3, rng: seeded(i), who: i % 2 ? 'mum' : 'dad' }); for (const x of m.moves) for (const k of [0, .5, 1]) assert.doesNotMatch(x.draw(k, i), /NaN|undefined/); const b = beat({ level: 1 + i % 3, rng: seeded(i) }); assert.equal(b.gaps.length, b.n - 1); assert.ok(b.n >= 2 && b.n <= 6); } });
+test('tunes hold only real notes', () => { for (const k in TUNES) for (const [n, d] of TUNES[k][2]) assert.ok(n >= 48 && n <= 84 && d > 0, k); });

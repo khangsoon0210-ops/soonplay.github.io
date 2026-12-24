@@ -1,6 +1,6 @@
 // Draws one sitting, round by round. Rules: never say "wrong", always offer help, people move on when they are ready.
 import { $, $$, esc, L, T, icon, cup } from './ui.js';
-import { speak, hush, sfx, playTune, stopTune } from './sound.js';
+import { speak, hush, sfx, playTune, stopTune, drum } from './sound.js';
 import { videoUrl, safeSrc } from './store.js';
 
 const YES = () => { const a = [L("That's it.", '对了。'), L('Yes, well spotted.', '看得真准。'), L('Exactly.', '没错。'), L('Very good.', '很好。')]; return a[Math.floor(Math.random() * a.length)]; };
@@ -27,7 +27,7 @@ export function play(host, rounds, { onItem, onEnd, onQuit, bare, walker = '' })
   const finish = (el, r, res, label) => new Promise(ok => {
     const yes = res === 'skip' ? L('No problem.', '没关系。') : res === 'together' ? L('We did it together.', '我们一起做到了。') : r.kind === 'opinion' ? '' : YES(), txt = res === 'skip' ? '' : T(r.done).replace(/^(Yes, |对，)/, '').replace(/^./, c => c.toUpperCase());
     el.innerHTML = `<div class="done">${res === 'skip' ? '' : `<span class="tick">${icon('check')}</span>`}<p><b>${esc(yes)}</b> ${esc(txt)}</p><button class="main" id="next">${label || L('Next', '下一个')} ${icon('next')}</button></div>`;
-    if (['first', 'hint', 'together', 'shared'].includes(res)) sfx('good'); speak(`${yes} ${txt}`); $('#next').onclick = () => ok(); $('#next').focus({ preventScroll: true }); $('#next').scrollIntoView({ block: 'nearest' });
+    if (['first', 'hint', 'together', 'shared', 'moved'].includes(res)) sfx('good'); speak(`${yes} ${txt}`); $('#next').onclick = () => ok(); $('#next').focus({ preventScroll: true }); $('#next').scrollIntoView({ block: 'nearest' });
   });
   const foot = bare ? `<div class="foot"><button class="ghost" id="hint">${L('Give me a hint', '给我一点提示')}</button></div>` : `<div class="foot"><button class="ghost" id="hint">${L('Give me a hint', '给我一点提示')}</button><button class="ghost" id="skip">${L('Skip this one', '跳过这题')}</button></div>`;
 
@@ -54,6 +54,49 @@ export function play(host, rounds, { onItem, onEnd, onQuit, bare, walker = '' })
     note: (r, s, w) => new Promise(ok => {
       s.innerHTML = `<div class="note"><b>${esc(T(r.from))}</b>${r.items ? things(r.items) : `<p>${esc(T(r.note))}</p>`}</div>`; w.innerHTML = `<h2>${esc(T(r.ask))}</h2><button class="main" id="ok">${L("I've read it", '我看完了')} ${icon('next')}</button>`;
       speak(`${T(r.ask)} ${T(r.note)}`); $('#ok').onclick = () => ok({ r: 'read', silent: true });
+    }),
+    // tap two pieces to swap them
+    jigsaw: async (r, s, w) => {
+      speak(read(r)); s.innerHTML = ''; const n = r.cols * r.rows, at = [...r.order]; let sel = -1, moves = 0, helped = false, lit = [];
+      const img = new Image(), src = r.photo ? safeSrc(r.photo) : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(r.picture.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" '));
+      const ready = await new Promise(ok => { img.onload = () => ok(true); img.onerror = () => ok(false); setTimeout(ok, 8000, false); img.src = src; }); if (dead) return { r: 'skip' }; if (!ready) return { r: 'skip' };
+      const c = document.createElement('canvas'), W = 720, H = 540, k = Math.max(W / img.width, H / img.height); c.width = W; c.height = H; c.getContext('2d').drawImage(img, (W - img.width * k) / 2, (H - img.height * k) * (r.photo ? .3 : .5), img.width * k, img.height * k); const url = c.toDataURL('image/jpeg', .85);
+      return new Promise(ok => {
+        w.innerHTML = `<h2>${esc(T(r.ask))}</h2><p class="hint" id="help" hidden></p><div class="jig" style="grid-template-columns:repeat(${r.cols},1fr)">${at.map((_, i) => `<button data-i="${i}" aria-label="${L('Piece', '第')} ${i + 1}"></button>`).join('')}</div>${foot}`;
+        const bs = $$('.jig button', w), paint = () => bs.forEach((b, i) => { const p = at[i]; b.style.cssText = `background-image:url(${url});background-size:${r.cols * 100}% ${r.rows * 100}%;background-position:${p % r.cols / (r.cols - 1) * 100}% ${Math.floor(p / r.cols) / (r.rows - 1) * 100}%`; b.className = (i === sel ? 'sel ' : '') + (lit.includes(i) ? 'glow' : ''); });
+        paint(); $('#hint', w).onclick = () => { helped = true; $('#help', w).hidden = false; $('#help', w).textContent = T(r.hint); speak(T(r.hint)); const i = at.findIndex((p, j) => p !== j); lit = [i, at.indexOf(i)]; paint(); }; if (!bare) $('#skip', w).onclick = () => ok({ r: 'skip' });
+        bs.forEach((b, i) => b.onclick = () => { if (sel < 0) { sel = i; return paint(); } if (sel !== i) { [at[sel], at[i]] = [at[i], at[sel]]; moves++; lit = []; sfx('tick'); } sel = -1; paint(); if (at.every((p, j) => p === j)) { $('.jig', w).classList.add('whole'); w.querySelectorAll('.foot,.hint').forEach(e => e.remove()); setTimeout(() => (s.append($('.jig', w)), ok)({ r: moves > n * 2.5 ? 'together' : helped || moves > n * 1.5 ? 'hint' : 'first' }), 1500); } });
+      });
+    },
+    // memory cards
+    match: (r, s, w) => new Promise(ok => {
+      s.innerHTML = ''; speak(read(r)); let up = [], left = r.pairs, tries = 0, helped = false, busy = false;
+      w.innerHTML = `<h2>${esc(T(r.ask))}</h2><p class="hint" id="help" hidden></p><div class="cards2 n${r.pairs}">${r.cards.map((c, i) => `<button data-i="${i}" aria-label="${L('Card', '第')} ${i + 1}"><span class="back"></span><span class="front"><i>${c.pic}</i>${esc(T(c.t))}</span></button>`).join('')}</div>${foot}`;
+      const bs = $$('.cards2 button', w), t = []; clean = () => t.forEach(clearTimeout);
+      $('#hint', w).onclick = () => { if (busy) return; helped = busy = true; $('#help', w).hidden = false; $('#help', w).textContent = T(r.hint); speak(T(r.hint)); bs.forEach(b => b.classList.add('up')); t.push(setTimeout(() => { bs.forEach((b, i) => { if (!b.disabled && !up.includes(i)) b.classList.remove('up'); }); busy = false; }, 3000)); }; if (!bare) $('#skip', w).onclick = () => ok({ r: 'skip' });
+      bs.forEach((b, i) => b.onclick = () => {
+        if (busy || up.includes(i)) return; b.classList.add('up'); up.push(i); if (up.length < 2) return; tries++; const [x, y] = up; busy = true;
+        if (r.cards[x].pic === r.cards[y].pic) t.push(setTimeout(() => { [x, y].forEach(k => { bs[k].disabled = true; bs[k].classList.add('set'); }); sfx('good'); up = []; busy = false; if (!--left) t.push(setTimeout(() => ok({ r: tries > r.pairs * 3.5 ? 'together' : helped || tries > r.pairs * 2 ? 'hint' : 'first' }), 700)); }, 450));
+        else t.push(setTimeout(() => { [x, y].forEach(k => bs[k].classList.remove('up')); up = []; busy = false; }, 1500));
+      });
+    }),
+    // follow the figure; nothing is scored
+    move: (r, s, w) => new Promise(ok => {
+      s.innerHTML = `<div class="tv gym"><div id="film">${r.moves[0].draw(0, 0)}</div></div>`; w.innerHTML = `<h2>${esc(T(r.ask))}</h2><button class="main" id="go">${L('I am sitting down', '我坐好了')} ${icon('next')}</button>${bare ? '' : `<div class="foot"><span></span><button class="ghost" id="skip">${L('Not today', '今天不做')}</button></div>`}`; speak(read(r)); if ($('#skip', w)) $('#skip', w).onclick = () => ok({ r: 'skip' });
+      $('#go', w).onclick = () => {
+        let m = 0, n = -1, t0 = performance.now(), raf; const beat = 2600; clean = () => cancelAnimationFrame(raf);
+        const head = () => { w.innerHTML = `<h2>${esc(T(r.moves[m].name))}</h2><div class="reps">${[...Array(r.times)].map(() => '<i></i>').join('')}</div><div class="foot"><span></span><button class="ghost" id="stopm">${L('That is enough', '够了')}</button></div>`; $('#stopm', w).onclick = () => { clean(); ok({ r: 'moved' }); }; speak(T(r.moves[m].name)); };
+        head(); const go = now => { if (dead) return; const t = (now - t0) / beat, i = Math.floor(t); if (i !== n) { n = i; if (i >= r.times) { m++; n = -1; t0 = now + 900; if (m === r.moves.length) return ok({ r: 'moved' }); head(); } else if (i >= 0) { $$('.reps i', w)[i]?.classList.add('on'); sfx('tick'); } } $('#film').innerHTML = r.moves[m].draw(t < 0 ? 0 : (1 - Math.cos(t % 1 * Math.PI * 2)) / 2, Math.max(0, n)); raf = requestAnimationFrame(go); }; raf = requestAnimationFrame(go);
+      };
+    }),
+    // hear the drum, then beat it back
+    beat: (r, s, w) => new Promise(ok => {
+      let got = 0, miss = 0, helped = false, wait, ts = [], live = false; s.innerHTML = '';
+      w.innerHTML = `<h2>${esc(T(r.ask))}</h2><p class="hint" id="help" hidden></p><button class="drum" id="drum" aria-label="${L('Drum', '鼓')}"><svg viewBox="0 0 220 180" aria-hidden="true"><path d="M20 62v62q0 40 90 40t90-40V62z" fill="#c1281d"/><path d="M20 66q90 50 180 0v14q-90 50-180 0zM20 118q90 50 180 0v12q-90 50-180 0z" fill="#e9b13a"/><ellipse cx="110" cy="58" rx="92" ry="38" fill="#7c1a10"/><ellipse cx="110" cy="54" rx="84" ry="32" fill="#fff1d2"/><ellipse cx="110" cy="54" rx="30" ry="11" fill="#e8cf9f"/></svg></button><p class="lead count" id="cnt"></p><button class="second wide" id="again2">${icon('sound')} ${L('Hear it again', '再听一次')}</button>${foot}`;
+      const D = $('#drum', w), hit = () => { drum(); D.classList.remove('hit'); void D.offsetWidth; D.classList.add('hit'); }, say = t => { $('#help', w).hidden = false; $('#help', w).textContent = t; speak(t); };
+      const demo = d => { ts.forEach(clearTimeout); clearTimeout(wait); got = 0; live = false; $('#cnt', w).textContent = L('Listen…', '听……'); let at = d; ts = [setTimeout(hit, at)]; r.gaps.forEach(g => { at += g * 1000; ts.push(setTimeout(hit, at)); }); ts.push(setTimeout(() => { live = true; $('#cnt', w).textContent = L('Your turn. Beat the drum!', '轮到你了，敲鼓吧！'); }, at + 600)); };
+      clean = () => { ts.forEach(clearTimeout); clearTimeout(wait); }; speak(read(r)); demo(4200); $('#again2', w).onclick = () => { hush(); demo(300); }; $('#hint', w).onclick = () => { helped = true; say(T(r.hint)); }; if (!bare) $('#skip', w).onclick = () => ok({ r: 'skip' });
+      D.onclick = () => { if (!live) return; hit(); $('#cnt', w).textContent = ++got; clearTimeout(wait); wait = setTimeout(() => { if (got === r.n) return ok({ r: miss > 1 ? 'together' : miss || helped ? 'hint' : 'first' }); miss++; say(miss > 1 ? T(r.hint) : got < r.n ? L('A few more. Listen again.', '还差几下，再听一次。') : L('A few less. Listen again.', '多了几下，再听一次。')); demo(2800); }, 2000); };
     }),
     // listen, then name it
     tune: async (r, s, w) => {

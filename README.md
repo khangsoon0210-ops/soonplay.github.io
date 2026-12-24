@@ -13,7 +13,7 @@ Short daily thinking games for an older person, and a family page that shows whe
 
 **Add an outing** (a themed sitting such as "Off to the market"): add one entry to `TRIPS` in the same file.
 
-**Add an animated story:** a function in `js/content/scenes2.js` that returns a `draw(t)` picture and its stops; helpers are in `draw.js`. **Tunes, papers to read and festival questions** are in `js/content/extra.js`; use only tunes that are out of copyright.
+**Add an animated story:** a function in `js/content/scenes2.js` or `scenes3.js` that returns a `draw(t)` picture and its stops; helpers are in `draw.js`. **Jigsaw, memory cards, stretching and the drum** are in `js/content/play.js`. **Tunes, papers to read and festival questions** are in `js/content/extra.js`; use only tunes that are out of copyright.
 
 **Add questions about a hobby or an old job:** one line each in `js/content/know.js`. Who can play, hobbies and jobs are listed in `js/content/who.js`.
 

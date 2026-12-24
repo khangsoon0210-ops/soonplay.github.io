@@ -137,6 +137,10 @@ const OLD = [
   ['🪭', 'The hand fan|扇子', 'Keeping cool|扇凉', ['Writing letters|写信', 'Cutting paper|剪纸'], 'Summer nights outside, before air-con.|没有空调的夏夜，坐在门口乘凉。'],
   ['✉️', 'The letter|信', 'Sending news to family|给家人报平安', ['Wrapping fish|包鱼', 'Cleaning windows|擦窗'], 'You waited weeks for a reply.|等回信要等好几个星期。'],
   ['🧵', 'Needle and thread|针线', 'Mending clothes|补衣服', ['Mending the roof|补屋顶', 'Tuning a piano|调钢琴'], 'New for three years, old for three, patched for three more.|新三年，旧三年，缝缝补补又三年。'],
+  ['📺', 'The black-and-white television|黑白电视机', 'Watching shows with the neighbours|跟邻居一起看节目', ['Baking bread|烤面包', 'Ironing shirts|烫衣服'], 'One set, and half the street came to watch.|一家有电视，半条街都来看。'],
+  ['🚲', 'The big old bicycle|二八自行车', 'Going to work, with the family on the back|上班，后座还载着家人', ['Mixing cement|拌水泥', 'Catching fish|捕鱼'], 'Everything you owned could ride on it.|什么东西都能往上面放。'],
+  ['📠', 'The typewriter|打字机', 'Typing letters|打信件', ['Playing tunes|放音乐', 'Making noodles|压面条'], 'Tap, tap, ding!|嗒嗒嗒，叮！'],
+  ['🎞️', 'The outdoor film show|露天电影', 'Watching films under the stars|在星空下看电影', ['Growing rice|种稻子', 'Fixing shoes|修鞋'], 'You carried your own stool.|自己搬小板凳去占位子。'],
   ['⚖️', 'The balance scale|天平秤', 'Weighing things|称重量', ['Playing music|放音乐', 'Heating the room|取暖'], 'A fair trader kept it level.|做买卖，最讲公道。'],
 ];
 export function oldies({ seen, level, rng }) {

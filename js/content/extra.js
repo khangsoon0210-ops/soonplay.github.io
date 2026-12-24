@@ -64,7 +64,11 @@ export function festival({ level, rng, seen, want }) {
   const x = fresh(want === 'newyear' ? FEST.filter(f => f.year) : FEST, seen, rng);
   return { id: x.id, kind: 'choice', skill: 'knowledge', ask: x.q, done: x.fact, hint: B('Think of the table at home that day.', '想想那天，家里的样子。'), options: choices(opt(x.ok), x.wrong.map(w => opt(w)), Math.min(level, 2), rng) };
 }
-// About three weeks before Lunar New Year until the Lantern Festival.
-export function newYearSeason(d) {
-  try { const p = Object.fromEntries(new Intl.DateTimeFormat('en-u-ca-chinese', { month: 'numeric', day: 'numeric' }).formatToParts(d).map(x => [x.type, x.value])), m = parseInt(p.month), n = +p.day; return p.month === '12' && n >= 8 || p.month === '1' && n <= 15 || (m === 12 && n >= 8); } catch { return d.getMonth() === 0 && d.getDate() > 15 || d.getMonth() === 1 && d.getDate() < 20; }
+// The lunar date decides which festival journey is due: 'newyear' (three weeks before, until the Lantern
+// Festival), 'moon' (the fortnight around Mid-Autumn), or '' on ordinary days.
+export function season(d) {
+  try {
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-u-ca-chinese', { month: 'numeric', day: 'numeric' }).formatToParts(d).map(x => [x.type, x.value])), m = p.month, n = +p.day;
+    return m === '12' && n >= 8 || m === '1' && n <= 15 ? 'newyear' : m === '8' && n >= 3 && n <= 17 ? 'moon' : '';
+  } catch { return d.getMonth() === 0 && d.getDate() > 15 || d.getMonth() === 1 && d.getDate() < 20 ? 'newyear' : ''; }
 }

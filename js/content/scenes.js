@@ -4,6 +4,7 @@
 import { B, same, opt, pick, int, shuffle, choices } from './kit.js';
 import { COL, col, swatch, lerp, between, person, heroOf, animal, frame, num, near, pic } from './draw.js';
 import { MORE } from './scenes2.js';
+import { MORE3 } from './scenes3.js';
 
 export { heroOf, person };
 
@@ -177,7 +178,7 @@ function parcel(r, level, hero) {
   return { id: 'parcel', title: B('A parcel for you', '有你的包裹'), end: 11, draw, stops: [{ t: 6.6, from: 3, ...s1 }, { id: 'in', t: 10.8, from: 8.6, ask: B('What was inside?', '里面是什么？'), options: choices(o(inside), Object.keys(IN).filter(k => k !== inside).map(o), Math.min(level, 2), r), hint: B('Watch the box open again.', '再看一次打开盒子。'), done: B('Somebody was thinking of you.', '有人惦记着你呢。') }] };
 }
 
-export const SCENES = { market, bus, kitchen, pond, birthday, wok, laundry, parcel, ...MORE };
+export const SCENES = { market, bus, kitchen, pond, birthday, wok, laundry, parcel, ...MORE, ...MORE3 };
 export function watch({ level, rng, seen, videos = [], want, who }) {
   const all = want ? want.split(',').map(k => ({ id: 'scene-' + k, k })) : [...Object.keys(SCENES).map(id => ({ id: 'scene-' + id, k: id })), ...videos.filter(v => v.stops?.length && v.src).map(v => ({ id: 'video-' + v.id, v }))];
   const f = all.filter(x => !seen.has(x.id)), c = pick(f.length ? f : all, rng);

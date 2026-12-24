@@ -81,6 +81,11 @@ const CHAT = [
   ['friend', B('What makes a good friend?', '好朋友，最要紧的是什么？'), ['👂 Someone who listens|👂 肯听你说话', '😄 Someone who makes me laugh|😄 会逗你笑', '🛡️ Someone I can trust|🛡️ 信得过']],
   ['rain', B('It is raining outside. What do you feel like doing?', '外面下雨了，你想做什么？'), ['🍵 Tea by the window|🍵 在窗边喝茶', '📺 A good film|📺 看部好电影', '😴 A nap|😴 睡个午觉']],
   ['smellgood', B('Which smell takes you back?', '哪种味道，会让你想起从前？'), ['🍚 Rice cooking|🍚 刚煮好的饭', '🌾 Grass after rain|🌾 雨后的青草', '🧼 Clean laundry|🧼 晒过的衣服']],
+  ['teach', B('Which dish of yours should the family learn?', '你的哪道拿手菜，该教给家里人？'), ['🍲 A soup|🍲 一锅好汤', '🥟 Something wrapped|🥟 包的点心', '🍳 A quick stir-fry|🍳 一道小炒']],
+  ['first', B('What did you buy with your first pay?', '第一次领工资，你买了什么？'), ['🎁 Something for my parents|🎁 给爸妈的礼物', '👔 Clothes|👔 新衣服', '💰 I saved it|💰 存起来了']],
+  ['letter', B('If you wrote to yourself at twenty, what would you say?', '写信给二十岁的自己，你会说什么？'), ['💪 Do not worry so much|💪 别担心太多', '❤️ Love your family|❤️ 多爱家人', '🌏 See the world|🌏 多出去看看']],
+  ['photo', B('Which photo shall we look at together?', '我们一起看哪张照片好？'), ['💒 The wedding|💒 结婚照', '👶 The children small|👶 孩子小时候', '🏞️ A holiday|🏞️ 去旅行那次']],
+  ['walk', B('Who would you like to walk with this evening?', '今天傍晚，想跟谁去散步？'), ['👨‍👩‍👧 The family|👨‍👩‍👧 家人', '👴 An old friend|👴 老朋友', '🌙 Just me and the moon|🌙 我和月亮']],
   ['call', B('Who shall we call this week?', '这个星期，想打电话给谁？'), ['👵 A relative|👵 亲戚', '👴 An old friend|👴 老朋友', '👧 The children|👧 孩子们']],
 ];
 export function chat({ seen, rng }) {
