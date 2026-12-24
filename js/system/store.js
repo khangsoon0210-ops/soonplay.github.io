@@ -1,10 +1,11 @@
 // All saved data goes through here: documents at "collection/id". Two places it can live:
-//  - this device: localStorage. link.js can then keep the family's phones the same.
+//  - this device: disk.js. link.js can then keep the family's phones the same.
 //  - shared: the preview host's database, when the page is opened there
 import { DEFAULTS } from './nudge.js';
 import { WHO } from '../content/who.js';
-const KEY = 'teatime:v1', COLS = ['app', 'people', 'sessions', 'videos', 'tasks', 'done', 'notes'];
-const docs = new Map(), subs = new Set(), pending = new Map();
+import * as disk from './disk.js';
+const COLS = ['app', 'people', 'sessions', 'videos', 'tasks', 'done', 'notes'];
+const docs = new Map(), subs = new Set(), pending = new Map(), unsaved = new Map();
 export const store = { shared: false, ready: false, error: '', assets: null, onWrite: null };
 const emit = () => subs.forEach(f => f());
 export const onChange = f => (subs.add(f), () => subs.delete(f));
@@ -21,11 +22,21 @@ export const newId = () => Date.now().toString(36) + Math.random().toString(36).
 
 let backend;
 const local = {
-  async open() { this.read(); addEventListener('storage', e => { if (e.key === KEY) { this.read(); emit(); } }); },
-  read() { try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); docs.clear(); for (const k in o) docs.set(k, o[k]); } catch { store.error = 'storage'; } },
-  save() { try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(docs))); store.error = ''; } catch { store.error = 'full'; } },
-  put() { this.save(); }, del() { this.save(); },
+  async open() {
+    const r = await disk.open((p, v) => { if (v === undefined) docs.delete(p); else docs.set(p, v); emit(); });
+    for (const [k, v] of r.docs) docs.set(k, v); store.error = r.error;
+  },
+  // true once the record is safely on the phone. What failed is remembered, shown, and tried again when room is made.
+  async put(p) {
+    const was = unsaved.has(p);
+    try { await disk.write(p, () => docs.get(p)); unsaved.delete(p); } catch (e) { unsaved.set(p, e?.name === 'QuotaExceededError' ? 'full' : 'save'); }
+    const err = [...unsaved.values()][0] || '', known = !['', 'full', 'save'].includes(store.error); if (was !== unsaved.has(p) || !known && store.error !== err) { if (!known) store.error = err; emit(); }
+    return !unsaved.has(p);
+  },
+  async del(p) { const ok = await this.put(p); if (ok) for (const q of [...unsaved.keys()]) await this.put(q); return ok; },
 };
+// Did this record really reach the phone (or the shared database)? Ask before promising "already taken".
+export const saved = p => store.shared ? !['save', 'full', 'lost'].includes(store.error) : !unsaved.has(p) && !['storage', 'lost'].includes(store.error);
 const shared = db => ({
   open: () => new Promise(done => {
     const seen = new Set(), late = setTimeout(() => { store.error = 'slow'; emit(); }, 10000);
@@ -64,8 +75,9 @@ export function put(p, v) { if (!store.ready) return; const c = JSON.parse(JSON.
 export function del(p) { if (!store.ready) return; docs.delete(p); backend.del(p); store.onWrite?.(p); emit(); }
 // ---- for link.js: changes that came from another phone ----
 export const paths = () => [...docs.keys()];
-export function arrive(p, v) { if (!/^(app|people|sessions|tasks|done|notes)\/[\w-]{1,60}$/.test(p)) return; if (v === null) docs.delete(p); else if (v && typeof v === 'object' && !Array.isArray(v)) docs.set(p, v); else return; local.save(); emit(); }
-export function clear() { docs.clear(); local.save(); emit(); }
+// Resolves to true when there is nothing left to do for it: saved, or not something we keep.
+export async function arrive(p, v) { if (!/^(app|people|sessions|tasks|done|notes)\/[\w-]{1,60}$/.test(p)) return true; if (v === null) docs.delete(p); else if (v && typeof v === 'object' && !Array.isArray(v)) docs.set(p, v); else return true; emit(); return v === null ? local.del(p) : local.put(p); }
+export async function clear() { docs.clear(); unsaved.clear(); await disk.wipe(); emit(); }
 export const poke = () => emit();
 // Everything except videos, as one file the family can keep or move to another phone.
 export const backup = () => JSON.stringify({ app: 'tea-time', v: 1, at: Date.now(), docs: Object.fromEntries([...docs].filter(([k]) => !k.startsWith('videos/') && k !== 'app/nudge')) });

@@ -2,6 +2,8 @@
 import { $, $$, esc, L, T, icon, lang, setLang, face } from './ui.js';
 import * as S from './store.js';
 import { canLink } from './link.js';
+import { careVoice, careRing, bindCare } from './care.js';
+import { onPhone } from './phone.js';
 import { WHO, LOVES, WORK, pronoun } from '../content/who.js';
 
 export function mountSetup(host, done) {
@@ -13,7 +15,7 @@ export function mountSetup(host, done) {
     () => [me() ? L('What shall we call you?', '怎么称呼你？') : L(`What do you call ${P().him}?`, `你平时怎么叫${P().ta}？`), L('The app will use this to say hello.', '打招呼的时候会用到。'), `<div class="names"><label for="czh"><span>中文</span><input id="czh" value="${esc(a.call?.zh ?? WHO[a.who].call.zh)}" maxlength="16"></label><label for="cen"><span>English</span><input id="cen" value="${esc(a.call?.en ?? WHO[a.who].call.en)}" maxlength="16"></label></div>`],
     () => [me() ? L('What do you love?', '你喜欢什么？') : L(`What does ${nm()} love?`, `${nm()}喜欢什么？`), L('Choose as many as you like. The games will follow.', '可以选好几个，游戏会跟着变。'), `<div class="tiles">${Object.entries(LOVES).map(([k, [p, t]]) => `<button data-m="${k}" aria-pressed="${a.loves.includes(k)}"><span class="pic">${p}</span><span>${esc(T(t))}</span></button>`).join('')}</div>`],
     () => [me() ? L('What was your work?', '你以前做什么工作？') : L(`What was ${nm()}'s work?`, `${nm()}以前做什么工作？`), L('There is a game where the old expert is needed again.', '有个游戏，会请老前辈回去帮忙。'), `<div class="tiles">${Object.entries(WORK).map(([k, [p, t]]) => `<button data-w="${k}" aria-pressed="${a.work === k}"><span class="pic">${p}</span><span>${esc(T(t))}</span></button>`).join('')}</div>`],
-    () => [L('All set', '准备好了'), me() ? L('Your first cup is ready.', '第一杯茶泡好了。') : L(`Next, hand the phone to ${nm()}, or fill in family names and birthdays first. That makes the best questions.`, `现在可以把手机交给${nm()}，或者先填家人的名字和生日，题目会更亲切。`), `<div class="stack"><button class="main huge" id="go">${me() ? L('Start', '开始') : L(`Open ${nm()}'s side`, `打开${nm()}的画面`)}</button><button class="second" id="fam">${me() ? L('Add my family first', '先填我的家人') : L('Add the family first', '先填家人资料')}</button></div>`],
+    () => [L('All set', '准备好了'), me() ? L('Your first cup is ready.', '第一杯茶泡好了。') : L(`Next, hand the phone to ${nm()}, or fill in family names and birthdays first. That makes the best questions.`, `现在可以把手机交给${nm()}，或者先填家人的名字和生日，题目会更亲切。`), `${careVoice()}${careRing()}<div class="stack"><button class="main huge" id="go">${me() ? L('Start', '开始') : L(`Open ${nm()}'s side`, `打开${nm()}的画面`)}</button><button class="second" id="fam">${me() ? L('Add my family first', '先填我的家人') : L('Add the family first', '先填家人资料')}</button></div>`],
   ];
   const save = () => S.saveSettings({ who: a.who, call: a.call || WHO[a.who].call, loves: a.loves, work: a.work, ...(S.settings().msgOwn ? {} : { msg: null }) });
   function draw() {
@@ -24,8 +26,8 @@ export function mountSetup(host, done) {
     $$('[data-v]').forEach(b => b.onclick = () => { if (a.who !== b.dataset.v) a.call = null; a.who = b.dataset.v; step = 1; draw(); });
     $$('[data-m]').forEach(b => b.onclick = () => { const k = b.dataset.m, y = scrollY; a.loves = a.loves.includes(k) ? a.loves.filter(x => x !== k) : [...a.loves, k]; draw(); scrollTo(0, y); });
     $$('[data-w]').forEach(b => b.onclick = () => { const y = scrollY; a.work = a.work === b.dataset.w ? '' : b.dataset.w; draw(); scrollTo(0, y); });
-    if (last) { $('#go').onclick = () => done('tea'); $('#fam').onclick = () => done('family-facts'); }
+    if (last) { bindCare(); $('#go').onclick = () => done('tea'); $('#fam').onclick = () => done('family-facts'); }
   }
   const keep = () => { if ($('#czh')) a.call = { zh: $('#czh').value.trim() || WHO[a.who].call.zh, en: $('#cen').value.trim() || WHO[a.who].call.en }; };
-  draw(); return () => {};
+  draw(); return onPhone(() => { if (step === Q.length - 1) draw(); });
 }

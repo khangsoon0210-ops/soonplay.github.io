@@ -24,4 +24,7 @@ function route() {
 }
 addEventListener('hashchange', route);
 const slow = setTimeout(() => { if ($('#boot')) $('#boot').textContent = '还在打开…… / Still opening…'; }, 9000);
-S.open().then(() => { clearTimeout(slow); document.documentElement.lang = lang() === 'zh' ? 'zh-Hans' : 'en'; openLink().catch(() => {}).then(route); S.onChange(syncReminders); syncReminders(); setInterval(syncReminders, 60000); });
+S.open().then(() => { clearTimeout(slow);
+  // the records are there but cannot be read right now: never offer a fresh start over them
+  if (S.store.error === 'lost' && !S.settings().who) { $('#boot').innerHTML = '资料暂时打不开，请关掉再打开。<br>Your records cannot be opened right now. Please close the app and open it again.'; return; }
+  document.documentElement.lang = lang() === 'zh' ? 'zh-Hans' : 'en'; openLink().catch(() => {}).then(route); S.onChange(syncReminders); syncReminders(); setInterval(syncReminders, 60000); });

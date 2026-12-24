@@ -6,7 +6,7 @@ import * as S from './store.js';
 import { seal, unseal, useKey, randomKey, randomId, newCode, fromCode, cleanCode, goodCode } from './seal.js';
 const KEY = 'teatime:link', MIN = 60000, SKIP = /^videos\//;
 export const link = { on: false, state: 'off', at: 0, phones: 0 }; // state: off | ok | wait
-let L = null, key = null, token = null, es = null, busy = false, retry = 0, wait = 2000;
+let L = null, key = null, token = null, es = null, busy = false, retry = 0, wait = 2000, coming = {}; // coming: the newest change of each record now being saved
 export const canLink = () => !!(SYNC.apiKey && SYNC.db) && !S.store.shared && !!self.crypto?.subtle;
 export const role = () => { try { return localStorage.getItem('teatime:role') || 'player'; } catch { return 'player'; } };
 export const setRole = r => { try { localStorage.setItem('teatime:role', r); } catch {} };
@@ -48,7 +48,7 @@ export async function join(text) {
   let k; try { k = await unseal(c.key, row.k, 'pair'); } catch { throw new LinkError('code'); }
   await db(`families/${row.fid}/members/${u.uid}`, 'PUT', { at: NOW, role: 'family', code: c.id });
   db('codes/' + c.id, 'DELETE').catch(() => {});       // a code works once
-  S.clear(); L = { ...u, fid: row.fid, k, seen: {}, dirty: {} }; setRole('family'); save(); await begin(true);
+  await S.clear(); L = { ...u, fid: row.fid, k, seen: {}, dirty: {} }; setRole('family'); save(); await begin(true);
 }
 export async function leave(erase) {
   if (L) { await sign(L); if (erase) await db(`families/${L.fid}`, 'DELETE'); else await db(`families/${L.fid}/members/${L.uid}`, 'DELETE'); }
@@ -64,7 +64,7 @@ async function begin(first) {
   listen(); push();
 }
 const again = () => { if (link.on && document.visibilityState === 'visible') { wait = 2000; if (!es || es.readyState === 2) listen(); push(); } };
-function stop() { es?.close(); es = null; clearTimeout(retry); S.store.onWrite = null; removeEventListener('online', again); document.removeEventListener('visibilitychange', again); }
+function stop() { es?.close(); es = null; coming = {}; clearTimeout(retry); S.store.onWrite = null; removeEventListener('online', again); document.removeEventListener('visibilitychange', again); }
 const later = () => { clearTimeout(retry); retry = setTimeout(() => { listen(); push(); }, wait); wait = Math.min(wait * 2, 5 * MIN); };
 
 async function listen() {
@@ -82,8 +82,9 @@ async function listen() {
 async function check() { try { await sign(L); const m = await db(`families/${L.fid}/members`); link.phones = Object.keys(m || {}).length; later(); } catch (e) { if (e.status === 401 || e.status === 403) { if (token?.fresh) return forget(); token = null; try { await sign(L); token.fresh = true; } catch {} } later(); } }
 async function takeAll(all) { for (const n in all || {}) await take(n, all[n]); db(`families/${L?.fid}/members`).then(m => { link.phones = Object.keys(m || {}).length; S.poke(); }).catch(() => {}); }
 async function take(n, row) {
-  const p = path(n); if (!L || !row || L.dirty[p] || (L.seen[p] || 0) >= row.t) return; // ours is newer, or we have it
-  try { const v = row.d ? null : await unseal(key, row.v, L.fid + n); if (!L || L.dirty[p]) return; S.arrive(p, v); L.seen[p] = row.t; save(); } catch { /* damaged or not ours: leave our copy alone */ }
+  const p = path(n); if (!L || !row || L.dirty[p] || (L.seen[p] || 0) >= row.t || (coming[p] || 0) > row.t) return; // ours is newer, or we have it
+  coming[p] = row.t;
+  try { const v = row.d ? null : await unseal(key, row.v, L.fid + n); if (!L || L.dirty[p] || coming[p] !== row.t) return; const me = L; if (await S.arrive(p, v) && L === me) { L.seen[p] = Math.max(L.seen[p] || 0, row.t); save(); } /* not saved: it is asked for again next time */ } catch { /* damaged or not ours: leave our copy alone */ }
 }
 function wrote(p) { if (!L || SKIP.test(p)) return; L.dirty[p] = (L.dirty[p] || 0) + 1; save(); clearTimeout(wrote.t); wrote.t = setTimeout(push, 300); }
 async function push() {

@@ -20,6 +20,13 @@ let sent = '';
 export function syncReminders() { if (!native || !S.store.ready) return; const j = JSON.stringify(remindPlan()); if (j !== sent) { sent = j; A.remind(j); } }
 export const canNotify = () => !native || A.canNotify();
 export const askNotify = () => A?.askNotify();
+// Without this, Android may ring many minutes late. Older copies of the Android app cannot answer, so nothing is asked there.
+export const canExact = () => !A?.canExact || A.canExact();
+export const askExact = () => A?.askExact();
+export const canAddVoice = !!A?.askVoice;
+export const askVoice = () => A?.askVoice();
+// `f` runs when the phone's answers to the questions above may have changed.
+export const onPhone = f => { addEventListener('phone', f); return () => removeEventListener('phone', f); };
 
 export async function share(text) {
   if (native) { A.share(text); return 'shared'; }

@@ -2,8 +2,15 @@
 import { settings } from './store.js';
 import { lang } from './ui.js';
 import { stopVoice } from './voice.js';
-let tts = null, ctx, ring = 0, turn = 0, tuneOut = null, tuneEnd = 0;
-if (self.claude?.use) self.claude.use('tts').then(t => { tts = t; }).catch(() => {});
+let tts = null, asking = !!self.claude?.use, ctx, ring = 0, turn = 0, tuneOut = null, tuneEnd = 0;
+if (asking) self.claude.use('tts').then(t => { tts = t; }).catch(() => {}).then(() => { asking = false; });
+self.speechSynthesis?.addEventListener?.('voiceschanged', () => dispatchEvent(new Event('phone')));
+// Can this language be read aloud here? 'ok' | 'missing' | 'wait' (not known yet)
+export function voiceState(l = lang()) {
+  const A = self.AndroidApp; if (A) return A.voice ? A.voice(l) : 'ok';
+  if (tts) return 'ok'; if (asking) return 'wait'; if (!self.speechSynthesis) return 'missing';
+  const vs = speechSynthesis.getVoices(); return !vs.length ? 'wait' : vs.some(v => v.lang.toLowerCase().startsWith(l)) ? 'ok' : 'missing';
+}
 export function hush() { stopTune(); stopVoice(); self.AndroidApp?.hush(); try { tts?.stop(); } catch {} self.speechSynthesis?.cancel(); }
 export async function speak(text, force = false) {
   if (!text || (!settings().voice && !force)) return;

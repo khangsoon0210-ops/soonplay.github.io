@@ -17,9 +17,11 @@ Short daily thinking games for an older person, and a family page that shows whe
 
 **Add questions about a hobby or an old job:** one line each in `js/content/know.js`. Who can play, hobbies and jobs are listed in `js/content/who.js`.
 
+**What the phone still needs** (`js/system/care.js`): boxes that ask for a missing voice, notifications, or ringing on time, and go away once that is done.
+
 **Reminder steps** (`js/system/nudge.js`): banner, family photo and message, full-screen ring, family is told to call, stay-here time. Every reminder ends by itself. Stay-here time stays off until a family number and an emergency number are filled in.
 
-**Where data lives** (`js/system/store.js`): on the phone. When two phones are linked, `js/system/link.js` keeps them the same through an online service that only ever holds encrypted text (`seal.js`). Linking is off until `js/config.js` is filled in: see [docs/linking.md](docs/linking.md). Never put real family names, photos or phone numbers in this repository.
+**Where data lives** (`js/system/store.js`): on the phone, one entry per record (`disk.js`), so a photo that does not fit can never stop a medicine tick from being saved. Before telling anyone that something is done, ask `S.saved(path)`. When two phones are linked, `js/system/link.js` keeps them the same through an online service that only ever holds encrypted text (`seal.js`). Linking is off until `js/config.js` is filled in: see [docs/linking.md](docs/linking.md). Never put real family names, photos or phone numbers in this repository.
 
 ## Run and test
 
@@ -33,7 +35,7 @@ Short daily thinking games for an older person, and a family page that shows whe
 ## Limits for now
 
 - Reminders reach the other phone only while the app is open there.
-- The web version cannot ring while it is closed; the Android app can.
+- The web version cannot ring while it is closed; the Android app can. It rings on time only after "Alarms & reminders" is allowed (Android 14 and newer), and some phones still hold it back to save battery.
 - Nothing locks the phone. The family PIN stops accidents; it is not strong protection.
 - Recorded voices play inside the app; the closed-app notification uses the phone's own sounds.
 - A ticked medicine means the button was pressed, not that it was taken.

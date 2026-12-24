@@ -82,6 +82,7 @@ svg{display:block}
 .tours .cover{height:160px}.tours b{display:block;padding:12px 18px 14px;font-size:27px;line-height:1.2}
 .tours small{position:absolute;top:12px;right:12px;background:var(--red);color:#fff;border-radius:99px;padding:3px 14px;font-weight:700;font-size:17px}
 .few{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.few .cover{height:92px;filter:grayscale(1);opacity:.7}.few b{font-size:19px;padding:8px 12px 10px}
+.keep{margin:0;background:#fff;border:4px solid var(--red);border-radius:24px;padding:16px;font-size:24px;line-height:1.4;font-weight:700}
 .todo{list-style:none;margin:0;padding:0;display:grid;gap:14px}
 .todo li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;background:#fff;border-radius:24px;padding:14px 16px;box-shadow:0 5px 0 #0000001a}
 .todo .pic{font-size:46px;line-height:1.1}.todo small{font-size:20px;font-weight:700;color:#6a5546}.todo b{display:block;font-size:27px;line-height:1.2}

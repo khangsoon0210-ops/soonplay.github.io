@@ -34,7 +34,7 @@ const show = v => { view = v; host.dataset.key = ''; hush(); draw(); scrollTo(0,
 function draw() {
   if (view === 'end') return;
   const s = S.settings(), d = new Date(), tasks = tasksOn(S.list('tasks'), d), done = doneToday();
-  const key = JSON.stringify([view, s, lang(), d.getHours(), tripNow(), today().length, tasks.map(t => [t.id, t.name, t.time, stateOf(t, done, d)]), view === 'call' ? S.people() : view === 'album' ? S.sessions().length : 0, freshNote(S.list('notes'), Date.now())?.id, view === 'album' ? S.list('notes') : 0]);
+  const key = JSON.stringify([view, s, lang(), d.getHours(), tripNow(), today().length, tasks.map(t => [t.id, t.name, t.time, stateOf(t, done, d)]), view === 'call' ? S.people() : view === 'album' ? S.sessions().length : 0, freshNote(S.list('notes'), Date.now())?.id, view === 'album' ? S.list('notes').map(n => [n.id, n.heart]) : 0, S.saved('done/' + day())]);
   if (host.dataset.key === key) return; host.dataset.key = key; wear(host, view === 'home' ? '' : view === 'plan' ? 'cook' : view === 'call' ? 'friend' : view === 'album' ? 'party' : '');
   ({ home, album, plan: planPage, call: callPage, trips })[view]();
 }
@@ -78,8 +78,8 @@ function trips() {
 
 // ---- today's list ----
 function planPage() {
-  const d = new Date(), tasks = tasksOn(S.list('tasks'), d), done = doneToday(), s = S.settings(), helper = esc(s.callName || L('your family', '家人'));
-  page(L("Today's list", '今天的事'), tasks.length ? '' : L('Nothing on the list. Enjoy your day.', '今天没有安排，好好享受吧。'), `<ul class="todo">${tasks.map(t => {
+  const d = new Date(), tasks = tasksOn(S.list('tasks'), d), done = doneToday(), s = S.settings(), helper = esc(s.callName || L('your family', '家人')), kept = S.saved('done/' + day());
+  page(L("Today's list", '今天的事'), tasks.length ? '' : L('Nothing on the list. Enjoy your day.', '今天没有安排，好好享受吧。'), `${kept ? '' : `<p class="keep" role="alert">${L(`This phone could not save your tick. If you took your medicine, do not take it again. Please tell ${helper}.`, `手机没有记下来。药吃过了，就不要再吃。请告诉${helper}。`)}</p>`}<ul class="todo">${tasks.map(t => {
     const st = stateOf(t, done, d), med = t.kind === 'med';
     return `<li class="${st}">${art(t.kind)}<div><small>${esc(t.time)}</small><b>${esc(t.name || T(KINDS[t.kind]?.[1] || KINDS.other[1]))}</b>${st === 'done' ? `<em>${icon('check')} ${med ? L(`Taken at ${clock(done[t.id])}. Do not take it again.`, `${clock(done[t.id])} 已经吃了，不用再吃。`) : L(`Done at ${clock(done[t.id])}`, `${clock(done[t.id])} 做好了`)}</em>` : st === 'missed' && med ? `<em>${L(`The time has passed. Ask ${helper} before you take it.`, `时间过了，先问问${helper}再吃。`)}</em>` : st === 'later' ? `<em>${L('Later', '还没到时间')}</em>` : ''}</div>
     ${st === 'done' ? `<button class="ghost" data-undo="${t.id}">${L('Undo', '撤回')}</button>` : st === 'now' || !med && st === 'missed' ? `<button class="main" data-do="${t.id}">${med ? L('I took it', '吃好了') : L('Done', '做好了')}</button>` : ''}</li>`; }).join('')}</ul>${calls()}`);

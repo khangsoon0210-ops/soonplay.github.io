@@ -2,6 +2,7 @@ package app.teatime.family;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlarmManager;
 import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -11,6 +12,8 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
+import android.speech.tts.Voice;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
@@ -25,7 +28,11 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.MissingResourceException;
+import java.util.Set;
 
 /** Shows the same pages as the website, from files inside the app, and adds the phone's own voice and dialler. */
 public class MainActivity extends Activity {
@@ -34,20 +41,17 @@ public class MainActivity extends Activity {
     private static final int SAVE = 2;
     private String saving;
     private WebView web;
-    private TextToSpeech voice;
+    private volatile TextToSpeech voice;
     private volatile boolean voiceReady;
+    private volatile boolean voiceTried;                 // the phone has answered, one way or the other
+    private volatile boolean settingVoice;               // the person was sent to install a voice
+    private final Set<String> silent = Collections.synchronizedSet(new HashSet<String>()); // languages that failed out loud
     private ValueCallback<Uri[]> picking;
 
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
-        voice = new TextToSpeech(this, new TextToSpeech.OnInitListener() {
-            @Override
-            public void onInit(int status) {
-                voiceReady = status == TextToSpeech.SUCCESS;
-                if (voiceReady) voice.setSpeechRate(0.85f);
-            }
-        });
+        startVoice();
         overLock(getIntent());
         web = new WebView(this);
         setContentView(web);
@@ -64,14 +68,135 @@ public class MainActivity extends Activity {
         if (saved == null || web.restoreState(saved) == null) web.loadUrl("https://" + HOST + "/index.html");
     }
 
+    private void startVoice() {
+        voiceReady = voiceTried = false;
+        silent.clear();
+        voice = new TextToSpeech(this, new TextToSpeech.OnInitListener() {
+            @Override
+            public void onInit(int status) {
+                voiceReady = status == TextToSpeech.SUCCESS;
+                voiceTried = true;
+                if (voiceReady) {
+                    voice.setSpeechRate(0.85f);
+                    voice.setOnUtteranceProgressListener(new Heard());
+                }
+                changed();
+            }
+        });
+    }
+
+    /** The phone can accept a sentence and still stay silent, so listen for what really happened. The id is the language. */
+    private class Heard extends UtteranceProgressListener {
+        @Override
+        public void onStart(String id) {}
+
+        @Override
+        public void onDone(String id) {
+            if (silent.remove(id)) changed();
+        }
+
+        @Override
+        public void onError(String id) {}
+
+        @Override
+        public void onError(String id, int why) {
+            boolean absent = why == TextToSpeech.ERROR_NOT_INSTALLED_YET || why == TextToSpeech.ERROR_NETWORK || why == TextToSpeech.ERROR_NETWORK_TIMEOUT;
+            if (absent && silent.add(id)) changed();
+        }
+    }
+
+    /** Tells the pages that something they asked the phone about may be different now. */
+    private void changed() {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (web != null) web.evaluateJavascript("dispatchEvent(new Event('phone'))", null);
+            }
+        });
+    }
+
+    private static Locale locale(String lang) {
+        return "zh".equals(lang) ? Locale.SIMPLIFIED_CHINESE : Locale.UK;
+    }
+
+    /** Some phones list a language before its voice has been downloaded. */
+    private boolean installed(Locale want) {
+        int a = voice.isLanguageAvailable(want);
+        if (a == TextToSpeech.LANG_MISSING_DATA || a == TextToSpeech.LANG_NOT_SUPPORTED) return false;
+        boolean listed = false;
+        try {
+            Set<Voice> all = voice.getVoices();
+            if (all == null) return true;
+            for (Voice v : all) {
+                if (v == null || v.getLocale() == null || !same(v.getLocale(), want)) continue;
+                listed = true;
+                if (v.getFeatures() == null || !v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) return true;
+            }
+        } catch (RuntimeException e) {
+            return true; // a few voice apps cannot list their voices; trust the first answer
+        }
+        return !listed;
+    }
+
+    private static boolean same(Locale a, Locale b) {
+        if (a.getLanguage().equals(b.getLanguage())) return true;
+        try {
+            return a.getISO3Language().equals(b.getISO3Language());
+        } catch (MissingResourceException e) {
+            return false;
+        }
+    }
+
     /** What the pages may ask the phone to do. */
     private class Phone {
         @JavascriptInterface
         public boolean speak(String text, String lang) {
             if (!voiceReady) return false;
-            int ok = voice.setLanguage("zh".equals(lang) ? Locale.SIMPLIFIED_CHINESE : Locale.UK);
+            int ok = voice.setLanguage(locale(lang));
             if (ok == TextToSpeech.LANG_MISSING_DATA || ok == TextToSpeech.LANG_NOT_SUPPORTED) return false;
-            return voice.speak(text, TextToSpeech.QUEUE_FLUSH, null, "tea") == TextToSpeech.SUCCESS;
+            return voice.speak(text, TextToSpeech.QUEUE_FLUSH, null, lang) == TextToSpeech.SUCCESS;
+        }
+
+        /** Can this phone read this language aloud? "ok", "missing", or "wait" while the phone is still getting ready. */
+        @JavascriptInterface
+        public String voice(String lang) {
+            if (!voiceTried) return "wait";
+            return voiceReady && !silent.contains(lang) && installed(locale(lang)) ? "ok" : "missing";
+        }
+
+        /** Opens the place where a voice can be added: its download page, else the phone's voice settings, else the store. */
+        @JavascriptInterface
+        public void askVoice() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    settingVoice = true;
+                    String engine = voiceReady ? voice.getDefaultEngine() : null;
+                    if (engine != null && open(new Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA).setPackage(engine))) return;
+                    if (engine != null && open(new Intent("com.android.settings.TTS_SETTINGS"))) return;
+                    if (open(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.tts")))) return;
+                    if (open(new Intent("com.android.settings.TTS_SETTINGS"))) return;
+                    open(new Intent(Settings.ACTION_SETTINGS));
+                }
+            });
+        }
+
+        /** From Android 12 a person must allow alarms at an exact time; without it reminders can come late. */
+        @JavascriptInterface
+        public boolean canExact() {
+            return Build.VERSION.SDK_INT < 31 || getSystemService(AlarmManager.class).canScheduleExactAlarms();
+        }
+
+        @JavascriptInterface
+        public void askExact() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (Build.VERSION.SDK_INT < 31) return;
+                    if (open(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + getPackageName())))) return;
+                    open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+                }
+            });
         }
 
         @JavascriptInterface
@@ -150,7 +275,7 @@ public class MainActivity extends Activity {
             mic = null;
             return;
         }
-        web.evaluateJavascript("dispatchEvent(new HashChangeEvent('hashchange'))", null); // redraw without the "allow" box
+        changed(); // redraw without the "allow" box
     }
 
     private class Pages extends WebViewClient {
@@ -229,7 +354,7 @@ public class MainActivity extends Activity {
             if (Intent.ACTION_CREATE_DOCUMENT.equals(i.getAction())) startActivityForResult(i, SAVE);
             else startActivity(i);
             return true;
-        } catch (ActivityNotFoundException e) {
+        } catch (ActivityNotFoundException | SecurityException e) {
             return false;
         }
     }
@@ -273,6 +398,12 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
+        if (settingVoice) { // start again, so a voice or voice app that was just added is found
+            settingVoice = false;
+            voice.shutdown();
+            startVoice();
+        }
+        changed(); // the person may be back from the phone's settings
     }
 
     @Override
