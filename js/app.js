@@ -1,5 +1,5 @@
 // Starts the app and decides what to show: first-time set-up, the player's side (#tea), or the family's side (#family-*).
-import { $, setLang, lang } from './system/ui.js';
+import { $, L, setLang, lang } from './system/ui.js';
 import * as S from './system/store.js';
 import { mountSetup } from './system/setup.js';
 import { mountTea } from './system/tea.js';
@@ -23,6 +23,24 @@ function route() {
   else { lock(); leave = mountTea(app); }
 }
 addEventListener('hashchange', route);
+// The phone's Back button (the Android app asks here): one small step back. Never out of a game by accident, and never from
+// a game into the family's side. false = nowhere to go back to, so the phone may put the app away.
+self.back = () => {
+  const tap = s => { const e = $(s); e?.click(); return !!e; }, h = location.hash.slice(1), top = [...document.querySelectorAll('.look #shut')].at(-1);
+  if (top) { top.click(); return true; }
+  if ($('#over')) { tap('#over #later'); return true; }
+  if ($('#quit')) { askStop(); return true; }
+  if ($('.setup .pad')) return tap('.setup a.pill');
+  if (h.startsWith('family-') && S.settings().who) { if (h !== 'family-today') go('family-today'); else if (link.on && role() === 'family') return false; else go('tea'); return true; }
+  if (tap('#back') || tap('#jback') || tap('#home') || tap('#bye')) return true;
+  if (h === 'start' && S.settings().who) { go('family-setup'); return true; }
+  return false;
+};
+function askStop() {
+  const o = document.createElement('div'); o.className = 'look'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', L('Stop?', '停下来？'));
+  o.innerHTML = `<div><p class="says">${L('Shall we stop here?', '要停下来吗？')}</p><button class="main" id="shut">${L('Keep playing', '继续玩')}</button><button class="second" id="stopnow">${L('Stop here', '先到这里')}</button></div>`;
+  app.append(o); $('#stopnow').onclick = () => { o.remove(); $('#quit')?.click(); }; const s = $('#shut', o); s.onclick = () => o.remove(); s.focus({ preventScroll: true });
+}
 const slow = setTimeout(() => { if ($('#boot')) $('#boot').textContent = '还在打开…… / Still opening…'; }, 9000);
 S.open().then(() => { clearTimeout(slow);
   // the records are there but cannot be read right now: never offer a fresh start over them

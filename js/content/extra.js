@@ -21,6 +21,7 @@ export function tune({ level, rng, seen, want }) {
 // ---- small papers we read every week ----
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const paper = (head, rows, color = '#c1281d') => `<svg class="paper" viewBox="0 0 340 ${96 + rows.length * 46}" role="img"><rect x="3" y="3" width="334" height="${90 + rows.length * 46}" rx="14" fill="#fff" stroke="#2b1a12" stroke-width="3"/><path d="M4.500 58V17q0-12 12-12h307q12 0 12 12v41z" fill="${color}"/><text x="170" y="43" text-anchor="middle" font-size="27" font-weight="700" fill="#fff">${esc(head)}</text>${rows.map(([a, c], i) => `<text x="22" y="${100 + i * 46}" font-size="21" fill="#6a5546">${esc(a)}</text><text x="318" y="${100 + i * 46}" text-anchor="end" font-size="26" font-weight="700" fill="#2b1a12">${esc(c)}</text>${i ? `<path d="M22 ${68 + i * 46}h296" stroke="#eadfd2" stroke-width="2"/>` : ''}`).join('')}</svg>`.replace('4.500', '4.5');
+const nth = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 const hh = (h, m) => `${h}:${String(m).padStart(2, '0')}`;
 export function read({ level, rng, seen, lang, cur, want }) {
   const L = (a, b) => lang === 'zh' ? b : a, k = want || fresh(['ticket', 'label', 'hours', 'bill'].map(x => ({ id: 'read-' + x, x })), seen, rng).x, out = (svg, q) => ({ id: 'read-' + k, kind: 'choice', skill: 'daily', svg, hint: B('Read it line by line with your finger.', '用手指着，一行一行看。'), ...q });
@@ -38,11 +39,11 @@ export function read({ level, rng, seen, lang, cur, want }) {
       : out(svg, { ask: B('How many tablets in a whole day?', '一整天，一共吃几粒？'), done: B(`${n} × ${each} = ${n * each}`, `${n} × ${each} = ${n * each}`), options: choices(opt(B(`${n * each}`, `${n * each}粒`)), [...new Set([n * each + 1, n * each + 3, n * each + 2])].map(x => opt(B(`${x}`, `${x}粒`))), 3, rng) });
   }
   if (k === 'hours') {
-    const a = int(8, 10, rng), z = int(5, 8, rng), D = [B('Monday', '星期一'), B('Wednesday', '星期三'), B('Sunday', '星期日')], c = pick(D, rng), svg = paper(L('Tea shop', '茶叶店'), [[L('Opens', '开门'), L(`${a} am`, `早上${a}点`)], [L('Closes', '关门'), L(`${z} pm`, `晚上${z}点`)], [L('Day off', '休息'), c[lang]]], '#2e7d46');
+    const a = int(8, 10, rng), z = int(5, 8, rng), D = [B('Monday', '星期一'), B('Wednesday', '星期三'), B('Sunday', '星期日')], c = pick(D, rng), svg = paper(L('Tea shop', '茶叶店'), [[L('Opens', '开门'), L(`${a} am`, `早上${a}点`)], [L('Closes', '关门'), L(`${z} pm`, `${z < 6 ? '下午' : '晚上'}${z}点`)], [L('Day off', '休息'), c[lang]]], '#2e7d46');
     return level === 1 ? out(svg, { ask: B('Which day is the shop closed?', '哪一天不开门？'), done: B('No walking there for nothing.', '这样就不会白跑一趟。'), options: choices(opt(c), D.filter(x => x !== c).map(x => opt(x)), 1, rng) }) : out(svg, { ask: B(`It is ${z + 1} pm. Can you still buy tea?`, `现在晚上${z + 1}点，还买得到茶叶吗？`), done: B(`It closed at ${z}.`, `${z}点就关门了。`), options: choices(opt(B('No, it is closed', '买不到，关门了')), [opt(B('Yes, it is open', '买得到，还开着')), opt(B('Only on Mondays', '星期一才行'))], Math.min(level, 2), rng) });
   }
-  const amt = int(21, 89, rng), d = int(12, 27, rng), svg = paper(L('Electricity bill', '电费单'), [[L('To pay', '要付'), cur + amt], [L('Pay before', '最后日期'), L(`the ${d}th`, `${d}日`)]], '#45588f');
-  return level === 1 ? out(svg, { ask: B('How much is the bill?', '要付多少钱？'), done: B(`${cur}${amt}.`, `${cur}${amt}。`), options: choices(opt(same(cur + amt)), [amt + 10, amt - 3].map(x => opt(same(cur + x))), 1, rng) }) : out(svg, { ask: B(`Today is the ${d - 2}th. How many days are left to pay?`, `今天${d - 2}日，还剩几天可以付？`), done: B('No rush, but do not forget.', '不急，但别忘了。'), options: choices(opt(B('2 days', '2天')), [5, 1, 10].map(x => opt(B(`${x} day${x > 1 ? 's' : ''}`, `${x}天`))), level, rng) });
+  const amt = int(21, 89, rng), d = int(12, 27, rng), svg = paper(L('Electricity bill', '电费单'), [[L('To pay', '要付'), cur + amt], [L('Pay by', '最后日期'), L(`the ${nth(d)}`, `${d}日`)]], '#45588f');
+  return level === 1 ? out(svg, { ask: B('How much is the bill?', '要付多少钱？'), done: B(`${cur}${amt}.`, `${cur}${amt}。`), options: choices(opt(same(cur + amt)), [amt + 10, amt - 3].map(x => opt(same(cur + x))), 1, rng) }) : out(svg, { ask: B(`Today is the ${nth(d - 2)}. How many days are left to pay?`, `今天${d - 2}日，还剩几天可以付？`), done: B('No rush, but do not forget.', '不急，但别忘了。'), options: choices(opt(B('2 days', '2天')), [5, 1, 10].map(x => opt(B(`${x} day${x > 1 ? 's' : ''}`, `${x}天`))), level, rng) });
 }
 
 // ---- festivals ----

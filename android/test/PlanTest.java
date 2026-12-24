@@ -44,6 +44,15 @@ public class PlanTest {
         is("", Plan.between("{}", d, e));
         is("", Plan.between("not a plan", d, e));
         is("24 00:05 play2", Plan.between(plan(false, true).replace("10:00", "23:55"), e, at(24, 0, 10))); // over midnight
+        String p = plan(false, false);
+        is("23 08:00 a0", Plan.due(p, at(22, 10, 20), at(23, 8, 0)));                    // on time
+        is("23 08:00 a0", Plan.due(p, at(22, 10, 20), at(23, 9, 15)));                   // phone was off at 8: medicine still rings
+        is("", Plan.due(p, at(22, 10, 20), at(23, 9, 31)));                              // too late: the pages say "ask first"
+        is("", Plan.due(p, at(23, 8, 0), at(23, 8, 30)));                                // never twice
+        is("23 10:20 play3", Plan.due(p, at(23, 8, 0), at(23, 10, 25)));                 // only the newest step
+        is("", Plan.due(p, at(23, 8, 0), at(23, 10, 55)));                               // an old call to play is dropped
+        is("23 08:00 a0", Plan.due(p, at(28, 12, 0), at(23, 8, 0)));                     // the clock was wrong and is set back
+        is("", Plan.due(plan(false, true), at(22, 10, 20), at(23, 8, 0)));               // already taken
         System.out.println("plan ok: " + n + " checks");
     }
 }

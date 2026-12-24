@@ -8,7 +8,7 @@ import { pronoun, LOVES, WORK, WHO } from '../content/who.js';
 import { play } from './player.js';
 import { hush, wake } from './sound.js';
 import { mood, wear, art } from './art.js';
-import { KINDS, tasksOn, stateOf, week, report } from './daily.js';
+import { KINDS, tasksOn, stateOf, week, report, months, monthsReport } from './daily.js';
 import { canRecord, recording, voice, playVoice, startRecord, stopRecord } from './voice.js';
 import { unlock } from './pin.js';
 import { panel, bind } from './linkui.js';
@@ -56,7 +56,7 @@ function days(n = 14) {
     return { d, k, first: it.filter(x => x.r === 'first').length, hint: it.filter(x => x.r === 'hint').length, together: it.filter(x => x.r === 'together').length, skip: it.filter(x => x.r === 'skip').length, n: it.filter(x => x.r !== 'read').length, ms: it.reduce((a, x) => a + (x.ms || 0), 0) }; });
 }
 function pToday() {
-  const D = days(), t = D.at(-1), s = S.settings(), n = S.get('app/nudge'), live = n?.status === 'active', seen = S.get('app/presence')?.openedAt, mins = Math.max(1, Math.round(t.ms / 60000)), ans = t.first + t.hint + t.together, who = me() ? L('you', '你') : esc(name());
+  const D = days(), t = D.at(-1), s = S.settings(), nn = S.get('app/nudge'), n = N.stale(nn, Date.now(), s) ? { ...nn, status: 'ended', endedAt: nn.stepAt } : nn, live = n?.status === 'active', seen = S.get('app/presence')?.openedAt, mins = Math.max(1, Math.round(t.ms / 60000)), ans = t.first + t.hint + t.together, who = me() ? L('you', '你') : esc(name());
   const last = S.sessions().filter(x => x.items?.some(i => i.r !== 'read')).at(-1), max = Math.max(4, ...D.map(d => d.first + d.hint + d.together)), played = D.filter(d => d.n).length;
   const by = Object.keys(SKILLS).map(g => { const it = S.sessions().filter(x => x.start > Date.now() - 14 * 864e5).flatMap(x => x.items || []).filter(i => GAMES[i.g]?.skill === g && SCORED.includes(i.r)); return { g, n: it.length, ok: it.filter(i => i.r === 'first').length }; }).filter(x => x.n).sort((a, b) => b.ok / b.n - a.ok / a.n);
   const talk = S.sessions().flatMap(x => (x.items || []).filter(i => i.r === 'shared' && i.q).map(i => ({ ...i, at: x.last }))).slice(-4).reverse();
@@ -84,7 +84,12 @@ function pToday() {
   ${by.length ? `<section><h2>${L(`Answered on ${P.his} own, by skill`, '各种能力，自己答对的比例')}</h2><div class="rows">${by.map(b => `<div><span>${esc(T(SKILLS[b.g]))}</span><span class="track"><i style="width:${b.ok / b.n * 100}%"></i></span><b>${b.ok}/${b.n}</b></div>`).join('')}</div><p class="small">${L('This is a play record, not a medical test. Questions get harder after good days, so a dip can be normal. If you see a real change in daily life, tell a doctor.', `这只是游戏记录，不是医学检查。${P.ta}答得好，题目会变难，所以偶尔下降很正常。如果日常生活有明显变化，请告诉医生。`)}</p></section>` : ''}
   ${moods.length ? `<section><h2>${L('Mood after playing', '玩完的心情')}</h2><div class="moodrow">${moods.map(x => `<span>${mood([1, 2, 3].includes(x.mood) ? x.mood : 2)}<small>${new Date(x.start).getDate()}/${new Date(x.start).getMonth() + 1}</small></span>`).join('')}</div></section>` : ''}
   ${talk.length ? `<section><h2>${L('Something to talk about', '可以聊的话题')}</h2><ul class="talk">${talk.map(i => `<li><span>${esc(T(i.q))}</span><b>${esc(T(i.text))}</b></li>`).join('')}</ul></section>` : ''}
-  ${last ? `<section class="rep"><h2>${L('Weekly report', '每周报告')}</h2><p>${L('Send it to brothers, sisters or the doctor.', '可以发给兄弟姐妹，或者给医生看。')}</p><pre id="rep">${esc(repText())}</pre><button class="main" id="share">${icon('share')} ${native ? L('Send', '发送') : L('Copy', '复制')}</button></section>` : ''}`;
+  ${last ? `<section class="rep"><h2>${L('Weekly report', '每周报告')}</h2><p>${L('Send it to brothers, sisters or the doctor.', '可以发给兄弟姐妹，或者给医生看。')}</p><pre id="rep">${esc(repText())}</pre><button class="main" id="share">${icon('share')} ${native ? L('Send', '发送') : L('Copy', '复制')}</button></section>` : ''}${pMonths()}`;
+}
+const half = () => months(S.sessions(), S.list('tasks'), d => S.get('done/' + d), new Date());
+function pMonths() {
+  const ms = half(); if (!ms.length) return ''; const pc = w => w.scored ? `${Math.round(w.alone / w.scored * 100)}%` : '—';
+  return `<section class="rep"><h2>${L('The last six months', '最近半年')}</h2><p>${L('For a doctor: slow changes show better by the month than by the day.', '给医生看：慢慢的变化，按月看比按天看清楚。')}</p><div class="scroll"><table><tr><th>${L('Month', '月份')}</th><th>${L('Days played', '玩了几天')}</th><th>${L(`On ${P.his} own`, '自己答对')}</th><th>${L('Medicine ticked', '吃药打勾')}</th></tr>${ms.map(w => `<tr><td style="white-space:nowrap">${L(`${MONTHS[w.m].en.slice(0, 3)} ${w.y}`, `${w.y}年${w.m + 1}月`)}</td><td>${w.days}</td><td>${pc(w)}</td><td>${w.medDue ? `${w.medDid}/${w.medDue}` : '—'}</td></tr>`).join('')}</table></div><button class="second" id="share6">${icon('share')} ${native ? L('Send', '发送') : L('Copy', '复制')}</button></section>`;
 }
 const sender = () => S.settings().callName || L('Your family', '家人');
 const repText = () => report(week(S.sessions(), S.list('tasks'), d => S.get('done/' + d), new Date()), me() ? L('My', '我') : name(), lang());
@@ -95,7 +100,7 @@ function bToday() {
     $('#nsend').onclick = () => { if (!draft.text.trim() && !draft.photo) return $('#nt').focus(); const n = { text: draft.text.trim(), photo: draft.photo, by: sender(), at: Date.now() }; draft = { text: '', photo: '' }; S.put('notes/' + S.newId(), n); };
     $$('[data-nd]').forEach(b => b.onclick = () => S.del('notes/' + b.dataset.nd));
   }
-  if ($('#share')) $('#share').onclick = async e => { const b = e.currentTarget, x = await share(repText()); if (x !== 'shared') b.textContent = x === 'copied' ? L('Copied', '已复制') : L('Select the text above to copy it', '请长按上面的文字复制'); };
+  for (const [id, text] of [['#share', repText], ['#share6', () => monthsReport(half(), me() ? L('Me', '我') : name(), lang())]]) if ($(id)) $(id).onclick = async e => { const b = e.currentTarget, x = await share(text()); if (x !== 'shared') b.textContent = x === 'copied' ? L('Copied', '已复制') : L('Copying is not allowed here', '这里不能复制'); };
   const go = f => () => S.put('app/nudge', f(S.get('app/nudge'), Date.now(), S.settings()));
   if ($('#remind')) $('#remind').onclick = () => S.put('app/nudge', N.start(S.get('app/nudge'), Date.now(), 'family'));
   if ($('#up')) $('#up').onclick = go(N.next); if ($('#halt')) $('#halt').onclick = go((n, t) => N.stop(n, t));
@@ -222,7 +227,8 @@ function pSetup() {
   <section class="linkbox">${panel()}</section>
   <h2>${L('Family PIN', '家人密码')}</h2><p>${L('Four digits to open this side, so it is not opened by accident.', '打开这一边要输入四位数字，免得不小心按进来。')}</p><div class="grid">${field('pin', L('PIN (leave empty for none)', '密码（不需要就留空）'), s.pin || '', 'inputmode="numeric" maxlength="4" autocomplete="off"')}</div><p class="small" id="pinm" role="status">${s.pin && !s.callPhone ? L('Add a first-call number above. You can use it if you forget the PIN.', '请在上面填第一个电话，忘记密码时可以用它打开。') : ''}</p>
   <h2>${L('Backup', '备份')}</h2><p>${L('One file with the family facts, photos, tasks and records. Use it to move to another phone. Videos are not included. Keep it private.', '一个文件，包括家人资料、照片、安排和记录，换手机时用。不包括影片。请自己收好。')}</p><div class="row">${canSave() ? `<button class="second" id="bk">${icon('save')} ${L('Save a backup', '保存备份')}</button>` : ''}<label class="second file" for="rs">${L('Load a backup', '读取备份')}<input id="rs" type="file" accept=".json,application/json"></label><span id="bkm" role="status"></span></div>
-  <h2>${L('What is stored', '存了什么')}</h2><p>${link.on ? L('Your linked phones share a scrambled copy online that only they can read. You can delete it above at any time.', '已连接的手机，在网上共享一份加密的资料，只有它们看得懂。随时可以在上面删除。') : S.store.shared ? L('Family facts, photos, videos and play records are saved with this private page. Anyone you share the page with can see them.', '家人资料、照片、影片和游戏记录，都存在这个私人页面里。你把页面分享给谁，谁就看得到。') : L('Everything stays on this device. Clearing the app data removes it.', '所有资料只存在这台设备，清除应用资料就没了。')} ${L('It records only play inside this app: no location, calls or other apps.', `只记录${P.ta}在这里做的事，不记录位置、通话或其他应用。`)}</p>`;
+  <h2>${L('What is stored', '存了什么')}</h2><p>${link.on ? L('Your linked phones share a scrambled copy online that only they can read. You can delete it above at any time.', '已连接的手机，在网上共享一份加密的资料，只有它们看得懂。随时可以在上面删除。') : S.store.shared ? L('Family facts, photos, videos and play records are saved with this private page. Anyone you share the page with can see them.', '家人资料、照片、影片和游戏记录，都存在这个私人页面里。你把页面分享给谁，谁就看得到。') : L('Everything stays on this device. Clearing the app data removes it.', '所有资料只存在这台设备，清除应用资料就没了。')} ${L('It records only play inside this app: no location, calls or other apps.', `只记录${P.ta}在这里做的事，不记录位置、通话或其他应用。`)}</p>
+  ${S.store.shared ? '' : `<h2>${L('Delete everything', '删除全部资料')}</h2><p>${link.on ? L('Unlink this phone above first.', '请先在上面断开这台手机。') : L('Removes the names, photos, videos, tasks, messages and records from this phone. This cannot be undone, so save a backup first if you may want them again.', '删掉这台手机上的名字、照片、影片、安排、留言和记录。删了就找不回来，以后还想要的话，请先保存备份。')}</p>${link.on ? '' : `<div class="row"><button class="ghost del" id="wipe">${L('Delete everything on this phone', '删除这台手机上的全部资料')}</button></div>`}`}`;
 }
 function bSetup() {
   bind(draw);
@@ -231,6 +237,7 @@ function bSetup() {
   const guard = x => { const s = { ...S.settings(), ...x }; save({ ...x, ...(s.maxStep === 5 && !(s.callPhone && s.emergency) ? { maxStep: 4 } : {}) }); };
   on('cp', v => guard({ callPhone: v })); on('em', v => guard({ emergency: v })); on('len', v => save({ length: +v })); on('cur', v => save({ cur: v })); on('siz', v => save({ size: +v })); on('vo', v => save({ voice: v })); on('so', v => save({ sound: v }));
   on('pin', v => { if (v && !/^\d{4}$/.test(v)) { $('#pinm').textContent = L('Please use exactly 4 digits.', '请输入刚好四个数字。'); return; } if (v) unlock(); save({ pin: v }); });
+  if ($('#wipe')) $('#wipe').onclick = async e => { const b = e.currentTarget; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = L('Really delete all of it? Tap again', '真的全部删除？再按一次'); return; } b.disabled = true; await S.erase(); location.hash = 'start'; };
   if ($('#bk')) $('#bk').onclick = () => saveFile(`tea-time-${N.dayKey(new Date())}.json`, S.backup());
   $('#rs').onchange = async e => { const f = e.target.files[0]; if (!f) return; let m; try { const n = S.restore(await f.text()); m = L(`Loaded ${n} items.`, `读取了 ${n} 项。`); } catch { m = L('This is not a Tea time backup.', '这不是喝茶时间的备份文件。'); } $('#bkm').textContent = m; };
 }

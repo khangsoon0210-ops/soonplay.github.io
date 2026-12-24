@@ -33,7 +33,23 @@ final class Plan {
         }
     }
 
+    private static final long TASK_LATE = 89 * 60000L; // the pages call a task "now" for 90 minutes
+    private static final long PLAY_LATE = 30 * 60000L; // an older call to play only confuses
+
     private Plan() {}
+
+    /** What to ring for now: everything due since the last ring, also when the phone was off or Android was late. */
+    static List<Ring> due(String json, long rung, long now) {
+        long last = rung > now ? 0 : rung; // the clock was turned back
+        List<Ring> out = new ArrayList<Ring>();
+        Ring play = null;
+        for (Ring r : between(json, Math.max(last + 1, now - TASK_LATE), now + 1)) {
+            if (r.step == 0) out.add(r);
+            else if (r.at >= now - PLAY_LATE) play = r; // only the newest step
+        }
+        if (play != null) out.add(play);
+        return out;
+    }
 
     /** Every ring in [from, to), leaving out what is already done or played today. */
     static List<Ring> between(String json, long from, long to) {

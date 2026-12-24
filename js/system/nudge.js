@@ -20,10 +20,14 @@ export const stop = (n, now, status = 'stopped') => ({ ...n, status, endedAt: no
 export const next = (n, now, s) => n.step >= s.maxStep ? stop(n, now, 'ended') : step(n, n.step + 1, now);
 export const snooze = (n, now) => ({ ...n, snoozed: now });
 
+// Left hanging because the app was closed: over an hour past its next step, or six when the family sent it by hand.
+export const stale = (n, now, s) => n?.status === 'active' && now - n.stepAt > (n.step === 5 ? s.stayMin * 60000 : gapMs(s)) + (n.by === 'time' ? 1 : 6) * 36e5;
+
 // lastPlayed = when they last answered something. Returns the same object when nothing changes.
 export function tick(n, now, s, lastPlayed = 0) {
   if (!n || n.status !== 'active') return n;
   if (lastPlayed > n.startedAt) return stop(n, now, 'done');
+  if (stale(n, now, s)) return stop(n, now, 'ended');
   const wait = n.step === 5 ? s.stayMin * 60000 : gapMs(s);
   return now - n.stepAt >= wait ? next(n, now, s) : n;
 }

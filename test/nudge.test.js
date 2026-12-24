@@ -16,3 +16,7 @@ test('set times fire once, only near the time, and not if he already played', ()
   const k = N.due(null, t0 + M, s, false); assert.equal(k, '2026-12-23 10:00');
   assert.equal(N.due({ status: 'done', fired: [k] }, t0 + 2 * M, s, false), null); assert.equal(N.due(null, t0 + M, s, true), null); assert.equal(N.due(null, t0 + 61 * M, s, false), null); assert.equal(N.due(null, t0 - M, s, false), null);
 });
+test('a reminder left hanging when the app was closed ends instead of ringing the next day', () => {
+  const timed = N.start(null, t0, 'time', 'k'), sent = N.start(null, t0, 'family'); assert.equal(N.tick(timed, t0 + 15 * M, s).step, 2); assert.equal(N.tick(timed, t0 + 71 * M, s).status, 'ended'); assert.equal(N.tick(timed, t0 + 23 * 60 * M, s).status, 'ended');
+  assert.equal(N.tick(sent, t0 + 120 * M, s).status, 'active', 'one the family sent waits for him'); assert.equal(N.tick(sent, t0 + 7 * 60 * M, s).status, 'ended'); assert.ok(!N.stale(null, t0, s)); assert.ok(!N.stale({ ...timed, status: 'done' }, t0 + 1e9, s));
+});

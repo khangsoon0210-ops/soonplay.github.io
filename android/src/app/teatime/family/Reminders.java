@@ -22,7 +22,6 @@ public class Reminders extends BroadcastReceiver {
     private static final String GENTLE = "gentle";
     private static final String LOUD = "loud";
     private static final int PLAY_ID = 1;
-    private static final long LATE = 30 * 60000L; // older than this is not worth ringing for
 
     static void save(Context c, String json) {
         prefs(c).edit().putString("plan", json).apply();
@@ -45,9 +44,8 @@ public class Reminders extends BroadcastReceiver {
     public void onReceive(Context c, Intent i) {
         long now = System.currentTimeMillis();
         SharedPreferences s = prefs(c);
-        if (RING.equals(i.getAction())) {
-            long from = Math.max(s.getLong("rung", 0) + 1, now - LATE);
-            for (Plan.Ring r : Plan.between(s.getString("plan", "{}"), from, now + 1)) show(c, r);
+        if (RING.equals(i.getAction()) || Intent.ACTION_BOOT_COMPLETED.equals(i.getAction())) {
+            for (Plan.Ring r : Plan.due(s.getString("plan", "{}"), s.getLong("rung", 0), now)) show(c, r);
             s.edit().putLong("rung", now).apply();
         }
         next(c);

@@ -408,8 +408,13 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (web.canGoBack()) web.goBack();
-        else super.onBackPressed();
+        // The pages know what one small step back is (js/app.js). With nowhere to go, the app is put away, not closed.
+        web.evaluateJavascript("!!(self.back && self.back())", new ValueCallback<String>() {
+            @Override
+            public void onReceiveValue(String did) {
+                if (!"true".equals(did)) moveTaskToBack(true);
+            }
+        });
     }
 
     @Override

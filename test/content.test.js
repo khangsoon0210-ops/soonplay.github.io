@@ -45,3 +45,13 @@ test('difficulty rises after 3 alone, falls after 2 with help', () => {
 });
 test('scenes draw at every moment without broken numbers', () => { for (const k in SCENES) for (let i = 0; i < 9; i++) { const s = SCENES[k](seeded(i), 1 + i % 3, heroOf(i % 2 ? 'mum' : 'dad')); for (let t = 0; t <= s.end; t += .37) assert.doesNotMatch(s.draw(t), /NaN|undefined/, k); } });
 test('the unlocking question is easy', () => assert.equal(easyOne({ lang: 'zh' })[0].options.length, 2));
+test('family questions never have two right answers or a day that does not exist', async () => {
+  const { family } = await import('../js/content/memory.js'), { seeded } = await import('../js/content/kit.js'), now = new Date(2026, 11, 24), run = (people, f) => { for (let i = 0; i < 400; i++) for (const lang of ['zh', 'en']) { const q = family({ people, lang, level: 3, seen: new Set(), rng: seeded(i), now }); if (q) f(q); } };
+  run([{ id: 'a', kind: 'pet', name: '来福', relation: 'dog' }, { id: 'b', kind: 'pet', name: '旺财', relation: 'dog' }], q => { if (q.id.startsWith('fam-petname')) assert.ok(q.options.every(o => o.ok || !['来福', '旺财'].includes(o.t.zh)), q.id); });
+  run([{ id: 'c', kind: 'person', name: '小美', relation: 'daughter', month: 1, day: 31 }], q => { if (q.id.startsWith('fam-date')) for (const o of q.options) { const [, m, d] = o.t.zh.match(/(\d+)月(\d+)日/).map(Number); assert.ok(d <= new Date(2024, m, 0).getDate(), o.t.zh); } });
+});
+test('dates on the bill read properly', async () => {
+  const { read } = await import('../js/content/extra.js'), { seeded } = await import('../js/content/kit.js'); let all = '';
+  for (let i = 0; i < 300; i++) { const q = read({ level: 2, rng: seeded(i), seen: new Set(), lang: 'en', cur: 'RM', want: 'bill' }); all += q.svg + q.ask.en; }
+  assert.match(all, /21st/); assert.match(all, /22nd/); assert.match(all, /23rd/); assert.match(all, /12th/); assert.match(all, /11th/); assert.doesNotMatch(all, /21th|22th|23th|11st|12nd|13rd/);
+});

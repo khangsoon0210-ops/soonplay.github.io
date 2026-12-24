@@ -14,21 +14,22 @@ export function family({ people, lang, level, seen, rng, now }) {
     if (!p.name) continue;
     const pet = p.kind === 'pet', id = k => `fam-${k}-${p.id}`, n = p.name, rel = pet ? PETS[p.relation] : RELATIONS[p.relation];
     const who = pet || !rel ? same(n) : B(`${n}, your ${rel.en}`, `${rel.zh}${n}`);
-    const names = [...new Set([...people.filter(q => q.id !== p.id && q.name && q.kind === p.kind).map(q => q.name), ...OTHER[pet ? 'pet' : 'person'][lang]])].filter(x => x !== n).slice(0, 4);
+    const kin = people.filter(q => q.id !== p.id && q.name && q.kind === p.kind), pool = xs => [...new Set([...xs.map(q => q.name), ...OTHER[pet ? 'pet' : 'person'][lang]])].filter(x => x !== n), names = pool(kin).slice(0, 4);
+    const twins = kin.filter(q => q.relation === p.relation).map(q => q.name), others = pool(kin).filter(x => !twins.includes(x)).slice(0, 4); // with two dogs, the other dog's name is not a wrong answer
     const base = { skill: 'family', kind: 'choice', photo: p.photo, personId: p.id };
     if (p.photo) out.push({ ...base, id: id('who'), ask: B('Who is this?', '这是谁？'), hint: rel ? (pet ? B(`Your ${rel.en}.`, `是家里的${rel.zh}。`) : B(`This is your ${rel.en}.`, `是你的${rel.zh}。`)) : B(`The name starts with "${n[0]}".`, `名字第一个字是"${n[0]}"。`), done: B(`Yes, this is ${n}.`, `对，是${n}。`), ok: same(n), wrong: names.map(same) });
     if (pet) {
-      if (rel) out.push({ ...base, id: id('petname'), pic: p.photo ? null : PIC[p.relation], ask: B(`What is the name of the ${rel.en}?`, `家里的${rel.zh}叫什么名字？`), hint: B(`It starts with "${n[0]}".`, `第一个字是"${n[0]}"。`), done: B(`Yes, ${n}!`, `对，就是${n}!`), ok: same(n), wrong: names.map(same) });
+      if (rel) out.push({ ...base, id: id('petname'), pic: p.photo ? null : PIC[p.relation], ask: B(`What is the name of the ${rel.en}?`, `家里的${rel.zh}叫什么名字？`), hint: B(`It starts with "${n[0]}".`, `第一个字是"${n[0]}"。`), done: B(`Yes, ${n}!`, `对，就是${n}！`), ok: same(n), wrong: others.map(same) });
     } else if (rel) {
-      const others = Object.values(RELATIONS).filter(r => r !== rel && !(['wife', 'husband'].includes(p.relation)));
-      out.push({ ...base, id: id('rel'), ask: B(`Who is ${n} to you?`, `${n}是你的什么人？`), hint: B(`It starts with "${rel.en[0]}".`, `第一个字是"${rel.zh[0]}"。`), done: B(`Yes, ${n} is your ${rel.en}.`, `对，${n}是你的${rel.zh}。`), ok: rel, wrong: shuffle(others.length ? others : Object.values(RELATIONS).filter(r => r !== rel), rng) });
+      const rels = Object.values(RELATIONS).filter(r => r !== rel);
+      out.push({ ...base, id: id('rel'), ask: B(`Who is ${n} to you?`, `${n}是你的什么人？`), hint: B(`It starts with "${rel.en[0]}".`, `第一个字是"${rel.zh[0]}"。`), done: B(`Yes, ${n} is your ${rel.en}.`, `对，${n}是你的${rel.zh}。`), ok: rel, wrong: shuffle(rels, rng) });
     }
     const m = +p.month, d = +p.day, y = +p.year;
     if (m) {
       const M = MONTHS[m - 1], w = [1, 4, 7, 10].map(k => MONTHS[(m - 1 + k) % 12]);
       out.push({ ...base, id: id('month'), ask: B(`Which month is ${n}'s birthday?`, `${n}的生日在几月？`), hint: B(`It comes after ${MONTHS[(m + 10) % 12].en}.`, `在${MONTHS[(m + 10) % 12].zh}之后。`), done: B(`Yes, ${d ? M.en + ' ' + d : M.en}.`, `对，${M.zh}${d ? d + '日' : ''}。`), ok: M, wrong: w });
       if (d && level > 1) {
-        const f = (a, b) => B(`${MONTHS[a - 1].en} ${b}`, `${a}月${b}日`), d2 = d > 14 ? d - 9 : d + 9;
+        const f = (a, b) => { const x = Math.min(b, new Date(2024, a, 0).getDate()); return B(`${MONTHS[a - 1].en} ${x}`, `${a}月${x}日`); }, d2 = d > 14 ? d - 9 : d + 9;
         out.push({ ...base, id: id('date'), ask: B(`When is ${n}'s birthday?`, `${n}的生日是哪一天？`), hint: B(`It is in ${M.en}.`, `在${M.zh}。`), done: B('That is the day.', '就是这一天。'), ok: f(m, d), wrong: [f(m, d2), f(m % 12 + 1, d), f((m + 5) % 12 + 1, d2)] });
       }
     }

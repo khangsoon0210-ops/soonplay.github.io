@@ -78,6 +78,11 @@ export const paths = () => [...docs.keys()];
 // Resolves to true when there is nothing left to do for it: saved, or not something we keep.
 export async function arrive(p, v) { if (!/^(app|people|sessions|tasks|done|notes)\/[\w-]{1,60}$/.test(p)) return true; if (v === null) docs.delete(p); else if (v && typeof v === 'object' && !Array.isArray(v)) docs.set(p, v); else return true; emit(); return v === null ? local.del(p) : local.put(p); }
 export async function clear() { docs.clear(); unsaved.clear(); await disk.wipe(); emit(); }
+// Everything on this phone, videos and choices too. Only for a phone that is not linked.
+export async function erase() {
+  await clear(); await idb('readwrite', s => s.clear()).catch(() => {});
+  for (const k of ['teatime:lang', 'teatime:role', 'teatime:link']) try { localStorage.removeItem(k); } catch { /* blocked */ }
+}
 export const poke = () => emit();
 // Everything except videos, as one file the family can keep or move to another phone.
 export const backup = () => JSON.stringify({ app: 'tea-time', v: 1, at: Date.now(), docs: Object.fromEntries([...docs].filter(([k]) => !k.startsWith('videos/') && k !== 'app/nudge')) });
