@@ -5,6 +5,8 @@ import { mountSetup } from './system/setup.js';
 import { mountTea } from './system/tea.js';
 import { locked, lock, mountPin } from './system/pin.js';
 import { mountFamily } from './system/family.js';
+import { mountJoin } from './system/linkui.js';
+import { link, role, canLink, openLink } from './system/link.js';
 import { syncReminders } from './system/phone.js';
 
 const app = $('#app'); let leave = null;
@@ -12,10 +14,14 @@ const go = h => { if (location.hash === '#' + h) route(); else location.hash = h
 function route() {
   leave?.(); leave = null; document.documentElement.dataset.side = location.hash.startsWith('#family-') && S.settings().who ? 'fam' : 'tea'; app.onfocusout = null; delete app.dataset.key;
   const h = location.hash.slice(1);
-  if (!S.settings().who || h === 'start' && !locked()) leave = mountSetup(app, go);
+  // a family member's own phone never shows the player's side: a visit there would look like play
+  const mine = link.on && role() === 'family';
+  if (h === 'join' && canLink() && !link.on) leave = mountJoin(app, () => go('family-today'));
+  else if (mine && !h.startsWith('family-')) { if (S.settings().who) return go('family-today'); leave = mountFamily(app, 'today'); }
+  else if (!S.settings().who || h === 'start' && !locked()) leave = mountSetup(app, go);
   else if (h.startsWith('family-')) { if (locked()) { document.documentElement.dataset.side = 'tea'; leave = mountPin(app, route); } else leave = mountFamily(app, h.slice(7)); }
   else { lock(); leave = mountTea(app); }
 }
 addEventListener('hashchange', route);
 const slow = setTimeout(() => { if ($('#boot')) $('#boot').textContent = '还在打开…… / Still opening…'; }, 9000);
-S.open().then(() => { clearTimeout(slow); document.documentElement.lang = lang() === 'zh' ? 'zh-Hans' : 'en'; route(); S.onChange(syncReminders); syncReminders(); setInterval(syncReminders, 60000); });
+S.open().then(() => { clearTimeout(slow); document.documentElement.lang = lang() === 'zh' ? 'zh-Hans' : 'en'; openLink().catch(() => {}).then(route); S.onChange(syncReminders); syncReminders(); setInterval(syncReminders, 60000); });

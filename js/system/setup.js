@@ -1,6 +1,7 @@
 // First time only: who will play, what we call them, what they love, what they used to do.
 import { $, $$, esc, L, T, icon, lang, setLang, face } from './ui.js';
 import * as S from './store.js';
+import { canLink } from './link.js';
 import { WHO, LOVES, WORK, pronoun } from '../content/who.js';
 
 export function mountSetup(host, done) {
@@ -8,7 +9,7 @@ export function mountSetup(host, done) {
   function pickOld() { const s = S.settings(); return s.who ? { who: s.who, call: s.call, loves: s.loves, work: s.work } : {}; }
   const me = () => a.who === 'me', nm = () => a.call?.[lang()] || T(WHO[a.who]?.call), P = () => pronoun(a.who);
   const Q = [
-    () => [L('Who is going to play?', '谁来喝茶、玩游戏？'), L('Choose the person this phone is set up for.', '选一下，这是帮谁设置的。'), `<div class="tiles who">${Object.entries(WHO).map(([k, w]) => `<button data-v="${k}" aria-pressed="${a.who === k}">${face(w.g, k)}<span>${esc(T(w.t))}</span></button>`).join('')}</div>`],
+    () => [L('Who is going to play?', '谁来喝茶、玩游戏？'), L('Choose the person this phone is set up for.', '选一下，这是帮谁设置的。'), `<div class="tiles who">${Object.entries(WHO).map(([k, w]) => `<button data-v="${k}" aria-pressed="${a.who === k}">${face(w.g, k)}<span>${esc(T(w.t))}</span></button>`).join('')}</div>${canLink() ? `<a class="second" href="#join">${L('I have a link code from their phone', '我有长辈手机上的连接码')}</a>` : ''}`],
     () => [me() ? L('What shall we call you?', '怎么称呼你？') : L(`What do you call ${P().him}?`, `你平时怎么叫${P().ta}？`), L('The app will use this to say hello.', '打招呼的时候会用到。'), `<div class="names"><label for="czh"><span>中文</span><input id="czh" value="${esc(a.call?.zh ?? WHO[a.who].call.zh)}" maxlength="16"></label><label for="cen"><span>English</span><input id="cen" value="${esc(a.call?.en ?? WHO[a.who].call.en)}" maxlength="16"></label></div>`],
     () => [me() ? L('What do you love?', '你喜欢什么？') : L(`What does ${nm()} love?`, `${nm()}喜欢什么？`), L('Choose as many as you like. The games will follow.', '可以选好几个，游戏会跟着变。'), `<div class="tiles">${Object.entries(LOVES).map(([k, [p, t]]) => `<button data-m="${k}" aria-pressed="${a.loves.includes(k)}"><span class="pic">${p}</span><span>${esc(T(t))}</span></button>`).join('')}</div>`],
     () => [me() ? L('What was your work?', '你以前做什么工作？') : L(`What was ${nm()}'s work?`, `${nm()}以前做什么工作？`), L('There is a game where the old expert is needed again.', '有个游戏，会请老前辈回去帮忙。'), `<div class="tiles">${Object.entries(WORK).map(([k, [p, t]]) => `<button data-w="${k}" aria-pressed="${a.work === k}"><span class="pic">${p}</span><span>${esc(T(t))}</span></button>`).join('')}</div>`],

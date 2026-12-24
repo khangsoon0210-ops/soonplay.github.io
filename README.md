@@ -19,7 +19,7 @@ Short daily thinking games for an older person, and a family page that shows whe
 
 **Reminder steps** (`js/system/nudge.js`): banner, family photo and message, full-screen ring, family is told to call, stay-here time. Every reminder ends by itself. Stay-here time stays off until a family number and an emergency number are filled in.
 
-**Where data lives** (`js/system/store.js`): a shared database when the host provides one, otherwise only this browser. Never put real family names, photos or phone numbers in this repository.
+**Where data lives** (`js/system/store.js`): on the phone. When two phones are linked, `js/system/link.js` keeps them the same through an online service that only ever holds encrypted text (`seal.js`). Linking is off until `js/config.js` is filled in: see [docs/linking.md](docs/linking.md). Never put real family names, photos or phone numbers in this repository.
 
 ## Run and test
 
@@ -28,7 +28,7 @@ Short daily thinking games for an older person, and a family page that shows whe
 
 ## Android test app
 
-`android/build.sh` packs these pages into an APK with no internet permission, so everything stays on that phone unless a person shares it. It adds the phone's own voice, notifications that ring while the app is closed (`Reminders.java`, timing in `Plan.java`), sharing and backup files. Test the timing with `android/test/run.sh`. Keep the signing key out of this repository.
+`android/build.sh` packs these pages into an APK. It can reach only the linking service, and only when a family links phones; everything else stays on that phone unless a person shares it. It adds the phone's own voice, notifications that ring while the app is closed (`Reminders.java`, timing in `Plan.java`), sharing and backup files. Test the timing with `android/test/run.sh`. Keep the signing key out of this repository.
 
 ## Limits for now
 

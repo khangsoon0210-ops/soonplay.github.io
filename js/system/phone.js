@@ -2,6 +2,7 @@
 // On the web these fall back to copying, or to nothing.
 import * as S from './store.js';
 import { dayKey } from './nudge.js';
+import { link, role } from './link.js';
 import { KINDS } from './daily.js';
 import { T } from './ui.js';
 const A = self.AndroidApp;
@@ -9,6 +10,7 @@ export const native = !!A?.remind;
 
 // The phone only needs to know when to ring, what to say, and what is already done.
 export function remindPlan(now = new Date()) {
+  if (link.on && role() === 'family') return { day: dayKey(now), played: true, times: [], tasks: [] }; // only the player's phone rings
   const s = S.settings(), day = dayKey(now), done = S.get('done/' + day) || {};
   const played = S.sessions().some(x => dayKey(new Date(x.start)) === day && x.items?.some(i => i.r !== 'read'));
   return { day, played, title: T(s.call), text: T(s.msg), times: s.times, gap: Math.max(1, Math.round(s.gapMin)), steps: Math.min(3, s.maxStep),

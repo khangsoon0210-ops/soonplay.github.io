@@ -11,6 +11,8 @@ import { mood, wear, art } from './art.js';
 import { KINDS, tasksOn, stateOf, week, report } from './daily.js';
 import { canRecord, recording, voice, playVoice, startRecord, stopRecord } from './voice.js';
 import { unlock } from './pin.js';
+import { panel, bind } from './linkui.js';
+import { link, role } from './link.js';
 import { native, canNotify, askNotify, share, canSave, saveFile } from './phone.js';
 import { RELATIONS, PETS } from '../content/memory.js';
 import { MONTHS } from '../content/daily.js';
@@ -34,7 +36,7 @@ export function mountFamily(el, t) {
 function draw() {
   if (stopTry) return; P = pronoun(S.settings().who);
   const y = scrollY, foc = document.activeElement?.id;
-  host.innerHTML = `<header class="top"><div class="wrap"><b>${icon('cup')} ${me() ? L('Tea time', '喝茶时间') : esc(name())}</b><span class="grow"></span><button class="ghost" id="lang">${L('中文', 'English')}</button><a class="ghost" href="#tea">${L('Open the game side', '打开游戏画面')}</a></div>
+  host.innerHTML = `<header class="top"><div class="wrap"><b>${icon('cup')} ${me() ? L('Tea time', '喝茶时间') : esc(name())}</b><span class="grow"></span><button class="ghost" id="lang">${L('中文', 'English')}</button>${link.on && role() === 'family' ? '' : `<a class="ghost" href="#tea">${L('Open the game side', '打开游戏画面')}</a>`}</div>
     </header><nav class="tabs">${TABS.map(([k, i, en, zh]) => `<a href="#family-${k}" ${k === tab ? 'aria-current="page"' : ''}>${icon(i)}<span>${L(en, zh)}</span></a>`).join('')}</nav>
     ${warn()}<div class="wrap page">${({ today: pToday, remind: pRemind, facts: pFacts, games: pGames, setup: pSetup })[tab]()}</div>`;
   $('#lang').onclick = () => { setLang(lang() === 'zh' ? 'en' : 'zh'); draw(); };
@@ -43,7 +45,7 @@ function draw() {
 }
 const warn = () => {
   const m = { full: L('Storage is full. Remove some photos or videos.', '空间满了，请删掉一些照片或影片。'), save: L('The last change was not saved. Check the connection and try again.', '刚才的修改没有保存，请检查网络再试。'), lost: L('The connection was lost. Reopen the page.', '连接断了，请重新打开。'), slow: L('Cannot reach the saved data yet.', '暂时连不上资料。'), storage: L('This browser is blocking saved data.', '这个浏览器不让保存资料。') }[S.store.error];
-  return m ? `<p class="warn">${m}</p>` : S.store.shared ? '' : `<p class="warn soft">${L('Everything is saved on this phone only.', '资料只存在这台手机。')}</p>`;
+  return m ? `<p class="warn">${m}</p>` : S.store.shared || link.on && link.state === 'ok' ? '' : link.on ? `<p class="warn soft">${L('No connection right now. Changes will be sent later.', '暂时没有网络，修改会稍后发送。')}</p>` : `<p class="warn soft">${L('Everything is saved on this phone only.', '资料只存在这台手机。')}</p>`;
 };
 
 // ---- Today ----
@@ -58,7 +60,7 @@ function pToday() {
   const by = Object.keys(SKILLS).map(g => { const it = S.sessions().filter(x => x.start > Date.now() - 14 * 864e5).flatMap(x => x.items || []).filter(i => GAMES[i.g]?.skill === g && SCORED.includes(i.r)); return { g, n: it.length, ok: it.filter(i => i.r === 'first').length }; }).filter(x => x.n).sort((a, b) => b.ok / b.n - a.ok / a.n);
   const talk = S.sessions().flatMap(x => (x.items || []).filter(i => i.r === 'shared' && i.q).map(i => ({ ...i, at: x.last }))).slice(-4).reverse();
   const trip = TRIPS[S.sessions().filter(x => dayOf(x.start) === t.k && x.items?.length).at(-1)?.trip];
-  const tasks = tasksOn(S.list('tasks'), new Date()), done = S.get('done/' + t.k) || {}, moods = S.sessions().filter(x => x.mood && x.start > Date.now() - 14 * 864e5).slice(-10);
+  const notes = S.list('notes').sort((a, b) => b.at - a.at).slice(0, 4), tasks = tasksOn(S.list('tasks'), new Date()), done = S.get('done/' + t.k) || {}, moods = S.sessions().filter(x => x.mood && x.start > Date.now() - 14 * 864e5).slice(-10);
   return `<section class="hero ${t.n ? 'yes' : ''}"><div class="who2">${face(WHO[s.who]?.g || 'n', s.who)}<div class="wk" role="img" aria-label="${L(`Played on ${D.slice(-7).filter(d => d.n).length} of the last 7 days`, `最近7天玩了${D.slice(-7).filter(d => d.n).length}天`)}">${D.slice(-7).map(d => `<span class="${d.n ? 'on' : ''}">${icon('cup')}<small>${d.d.toLocaleDateString(lang() === 'zh' ? 'zh-CN' : 'en-GB', { weekday: 'narrow' })}</small></span>`).join('')}</div></div><div><h1>${t.n ? L(`${cap(who)} played today`, `${who}今天玩过了`) : L(`${cap(who)} ${P.has} not played yet today`, `${who}今天还没玩`)}</h1>
     <p>${t.n ? (ans ? L(`${mins} min. ${t.first} of ${ans} answered on ${P.his} own, ${t.hint + t.together} with help.`, `${mins} 分钟。${ans} 题里，自己答对 ${t.first} 题，有提示 ${t.hint + t.together} 题。`) : L(`${mins} min.`, `${mins} 分钟。`)) : last ? L(`Last time: ${new Date(last.last).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}, ${clock(last.last)}.`, `上次：${new Date(last.last).toLocaleDateString('zh-CN', { weekday: 'long', day: 'numeric', month: 'long' })} ${clock(last.last)}。`) : L('Nothing recorded yet.', '还没有记录。')}
     ${trip ? L(`Today's outing: ${trip.name.en}.`, `今天玩的是：${trip.name.zh}。`) : ''}
@@ -68,6 +70,9 @@ function pToday() {
     <ol class="ladder">${STEPS().slice(0, s.maxStep).map(([a], i) => { const l = n.log.find(x => x.step === i + 1); return `<li class="${l ? 'on' : ''} ${live && n.step === i + 1 ? 'now' : ''}"><b>${i + 1}</b><span>${a}</span><small>${l ? clock(l.at) : ''}</small></li>`; }).join('')}</ol>
     ${n.snoozed && live ? `<p>${L(`${P.He} tapped "Later" at`, `${P.ta}按了"等一下":`)} ${clock(n.snoozed)}</p>` : ''}
     ${live ? `<div class="row">${n.step === 4 && s.phone ? `<a class="main" href="${esc(telHref(s.phone))}">${icon('phone')} ${L('Call', '打给')} ${esc(s.phone)}</a>` : ''}${n.step < s.maxStep ? `<button class="second" id="up">${L('Next step now', '马上进入下一步')}</button>` : ''}<button class="second" id="halt">${L('Stop reminding', '停止提醒')}</button></div><p class="small">${L('The reminder shows on this phone while the game side is open.', '打开游戏画面时，提醒会出现在这台手机上。')}</p>` : ''}</section>` : ''}
+  ${me() ? '' : `<section class="send"><h2>${L(`Send something to ${esc(name())}`, `发给${esc(name())}`)}</h2><p>${L('A photo or a few words. It appears large on the home screen, and is read aloud.', '一张照片，或一句话。会大大地显示在主页，还会念出来。')}</p>
+    <div class="row"><label class="grow" for="nt"><span class="vh">${L('Message', '留言')}</span><input id="nt" maxlength="120" value="${esc(draft.text)}" placeholder="${L('The little one says hello!', '宝宝说：想你了！')}"></label></div><div class="row">${draft.photo ? `<img class="thumb" src="${S.safeSrc(draft.photo)}" alt="">` : ''}${upload('np', draft.photo ? L('Change photo', '换照片') : L('Add a photo', '加照片'), 'image/*')}<button class="main" id="nsend">${L('Send', '发送')}</button></div>
+    ${notes.length ? `<ul class="sent">${notes.map(n => `<li>${S.safeSrc(n.photo) ? `<img src="${S.safeSrc(n.photo)}" alt="">` : ''}<span>${esc(n.text || L('Photo', '照片'))}</span><em class="${n.heart ? 'h' : ''}">${n.heart ? `${icon('heart')} ${clock(n.heart)}` : L('Not answered yet', '还没回')}</em><button class="ghost del" data-nd="${n.id}" aria-label="${L('Remove', '删除')}">${icon('close')}</button></li>`).join('')}</ul>` : ''}</section>`}
   ${tasks.length ? `<section><h2>${L("Today's list", '今天的事')}</h2><ul class="ticks">${tasks.map(x => { const st = stateOf(x, done, new Date()); return `<li class="${st}">${art(x.kind)}<b>${esc(x.name || T((KINDS[x.kind] || KINDS.other)[1]))}</b><span>${esc(x.time)}</span><em>${st === 'done' ? `${icon('check')} ${clock(done[x.id])}` : st === 'later' ? L('Later', '还没到') : st === 'now' ? L('Waiting', '等待中') : L('Not ticked', '没打勾')}</em></li>`; }).join('')}</ul></section>` : ''}
   <section><h2>${played ? L(`${P.He} played on ${played} of the last 14 days`, `最近 14 天，${P.ta}玩了 ${played} 天`) : L(`${P.His} first two weeks will show here`, '头两个星期的情况会显示在这里')}</h2>
     <div class="legend"><span><i class="c1"></i>${L(`On ${P.his} own`, '自己答对')}</span><span><i class="c2"></i>${L('After a hint', '提示后答对')}</span><span><i class="c3"></i>${L('Together', '一起完成')}</span></div>
@@ -79,8 +84,15 @@ function pToday() {
   ${talk.length ? `<section><h2>${L('Something to talk about', '可以聊的话题')}</h2><ul class="talk">${talk.map(i => `<li><span>${esc(T(i.q))}</span><b>${esc(T(i.text))}</b></li>`).join('')}</ul></section>` : ''}
   ${last ? `<section class="rep"><h2>${L('Weekly report', '每周报告')}</h2><p>${L('Send it to brothers, sisters or the doctor.', '可以发给兄弟姐妹，或者给医生看。')}</p><pre id="rep">${esc(repText())}</pre><button class="main" id="share">${icon('share')} ${native ? L('Send', '发送') : L('Copy', '复制')}</button></section>` : ''}`;
 }
+const sender = () => S.settings().callName || L('Your family', '家人');
 const repText = () => report(week(S.sessions(), S.list('tasks'), d => S.get('done/' + d), new Date()), me() ? L('My', '我') : name(), lang());
+let draft = { text: '', photo: '' };
 function bToday() {
+  if ($('#nsend')) {
+    $('#nt').oninput = e => { draft.text = e.target.value; }; upl('np', S.savePhoto, src => { draft.photo = src; document.activeElement?.blur(); draw(); });
+    $('#nsend').onclick = () => { if (!draft.text.trim() && !draft.photo) return $('#nt').focus(); const n = { text: draft.text.trim(), photo: draft.photo, by: sender(), at: Date.now() }; draft = { text: '', photo: '' }; S.put('notes/' + S.newId(), n); };
+    $$('[data-nd]').forEach(b => b.onclick = () => S.del('notes/' + b.dataset.nd));
+  }
   if ($('#share')) $('#share').onclick = async e => { const b = e.currentTarget, x = await share(repText()); if (x !== 'shared') b.textContent = x === 'copied' ? L('Copied', '已复制') : L('Select the text above to copy it', '请长按上面的文字复制'); };
   const go = f => () => S.put('app/nudge', f(S.get('app/nudge'), Date.now(), S.settings()));
   if ($('#remind')) $('#remind').onclick = () => S.put('app/nudge', N.start(S.get('app/nudge'), Date.now(), 'family'));
@@ -205,11 +217,13 @@ function pSetup() {
   <div class="row"><a class="second" href="#start">${L('Change who plays, hobbies or work', '更改玩的人、爱好或工作')}</a><span>${[...s.loves.map(k => LOVES[k]), WORK[s.work]].filter(Boolean).map(([p, t]) => `${p} ${esc(T(t))}`).join(' · ')}</span></div>
   <h2>${L('Calls that always work on the game side', '游戏画面里，随时可以打的电话')}</h2><div class="grid">${field('cn', L('Who to call first', '第一个打给谁'), s.callName)}${field('cp', L('Their number', '电话号码'), s.callPhone, 'type="tel"')}${field('em', L('Emergency number in your country', '你们国家的紧急电话'), s.emergency, 'type="tel" placeholder="999 / 995 / 112 / 120"')}</div>
   <h2>${L('Tea time', '喝茶时间')}</h2><div class="grid">${select('len', L('How long', '长度'), s.length, [[4, L('Short: 4 rounds', '短：4 题')], [7, L('Normal: 7 rounds', '一般：7 题')], [10, L('Long: 10 rounds', '长：10 题')]])}${select('siz', L('Text size on the game side', '游戏画面的字体'), s.size, [[1, L('Large', '大')], [1.12, L('Larger', '更大')], [1.25, L('Largest', '最大')]])}${select('cur', L('Money', '钱币'), s.cur, [['$', '$'], ['RM', 'RM'], ['S$', 'S$'], ['¥', '¥'], ['NT$', 'NT$'], ['HK$', 'HK$'], ['£', '£']])}<label class="check" for="vo"><input id="vo" type="checkbox" ${s.voice ? 'checked' : ''}><span>${L('Read questions aloud', '把题目念出来')}</span></label><label class="check" for="so"><input id="so" type="checkbox" ${s.sound ? 'checked' : ''}><span>${L('Soft sounds', '轻柔的音效')}</span></label></div>
+  <section class="linkbox">${panel()}</section>
   <h2>${L('Family PIN', '家人密码')}</h2><p>${L('Four digits to open this side, so it is not opened by accident.', '打开这一边要输入四位数字，免得不小心按进来。')}</p><div class="grid">${field('pin', L('PIN (leave empty for none)', '密码（不需要就留空）'), s.pin || '', 'inputmode="numeric" maxlength="4" autocomplete="off"')}</div><p class="small" id="pinm" role="status">${s.pin && !s.callPhone ? L('Add a first-call number above. You can use it if you forget the PIN.', '请在上面填第一个电话，忘记密码时可以用它打开。') : ''}</p>
   <h2>${L('Backup', '备份')}</h2><p>${L('One file with the family facts, photos, tasks and records. Use it to move to another phone. Videos are not included. Keep it private.', '一个文件，包括家人资料、照片、安排和记录，换手机时用。不包括影片。请自己收好。')}</p><div class="row">${canSave() ? `<button class="second" id="bk">${icon('save')} ${L('Save a backup', '保存备份')}</button>` : ''}<label class="second file" for="rs">${L('Load a backup', '读取备份')}<input id="rs" type="file" accept=".json,application/json"></label><span id="bkm" role="status"></span></div>
-  <h2>${L('What is stored', '存了什么')}</h2><p>${S.store.shared ? L('Family facts, photos, videos and play records are saved with this private page. Anyone you share the page with can see them.', '家人资料、照片、影片和游戏记录，都存在这个私人页面里。你把页面分享给谁，谁就看得到。') : L('Everything stays on this device. Clearing the app data removes it.', '所有资料只存在这台设备，清除应用资料就没了。')} ${L('It records only play inside this app: no location, calls or other apps.', `只记录${P.ta}在这里做的事，不记录位置、通话或其他应用。`)}</p>`;
+  <h2>${L('What is stored', '存了什么')}</h2><p>${link.on ? L('Your linked phones share a scrambled copy online that only they can read. You can delete it above at any time.', '已连接的手机，在网上共享一份加密的资料，只有它们看得懂。随时可以在上面删除。') : S.store.shared ? L('Family facts, photos, videos and play records are saved with this private page. Anyone you share the page with can see them.', '家人资料、照片、影片和游戏记录，都存在这个私人页面里。你把页面分享给谁，谁就看得到。') : L('Everything stays on this device. Clearing the app data removes it.', '所有资料只存在这台设备，清除应用资料就没了。')} ${L('It records only play inside this app: no location, calls or other apps.', `只记录${P.ta}在这里做的事，不记录位置、通话或其他应用。`)}</p>`;
 }
 function bSetup() {
+  bind(draw);
   const save = S.saveSettings, call = x => save({ call: { ...S.settings().call, ...x } });
   on('dzh', v => v && call({ zh: v })); on('den', v => v && call({ en: v })); on('dph', v => save({ phone: v })); on('lng', v => save({ lang: v })); on('cn', v => save({ callName: v }));
   const guard = x => { const s = { ...S.settings(), ...x }; save({ ...x, ...(s.maxStep === 5 && !(s.callPhone && s.emergency) ? { maxStep: 4 } : {}) }); };

@@ -37,5 +37,7 @@ export function report(w, name, lang) {
   out.push('', L('This is a play record, not a medical test.', '这是游戏记录，不是医学检查。'));
   return out.join('\n');
 }
+// The newest message from the family that has not been answered yet, for a week.
+export const freshNote = (notes, now) => notes.filter(n => !n.heart && now - n.at < 7 * 864e5 && (n.text || n.photo)).sort((a, b) => b.at - a.at)[0];
 // Finished journeys, newest first: the postcard album.
 export const postcards = sessions => sessions.filter(s => s.finished && TRIPS[s.trip]).sort((a, b) => b.start - a.start).map(s => { const c = (s.items || []).filter(i => i.r === 'shared' && i.text).at(-1); return { id: s.id, trip: s.trip, at: s.start, q: c?.q, text: c?.text, mood: s.mood }; });

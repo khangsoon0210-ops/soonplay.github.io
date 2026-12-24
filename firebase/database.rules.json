@@ -1,0 +1,44 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "families": {
+      "$fid": {
+        ".read": "auth != null && data.child('members').child(auth.uid).exists()",
+        ".write": "auth != null && !newData.exists() && data.child('members').child(auth.uid).exists()",
+        "members": {
+          "$uid": {
+            ".write": "auth != null && ((!newData.exists() && data.parent().child(auth.uid).exists()) || (auth.uid === $uid && newData.exists() && !data.exists() && (!data.parent().parent().exists() || (newData.child('code').isString() && root.child('codes').child(newData.child('code').val()).child('fid').val() === $fid && root.child('codes').child(newData.child('code').val()).child('exp').val() > now))))",
+            ".validate": "newData.child('at').val() === now",
+            "at": { ".validate": "newData.isNumber()" },
+            "role": { ".validate": "newData.val() === 'player' || newData.val() === 'family'" },
+            "code": { ".validate": "newData.isString() && newData.val().length === 40" },
+            "$other": { ".validate": false }
+          }
+        },
+        "docs": {
+          "$doc": {
+            ".write": "auth != null && data.parent().parent().child('members').child(auth.uid).exists() && $doc.matches(/^(app|people|sessions|tasks|done|notes)~[a-zA-Z0-9_-]{1,60}$/)",
+            ".validate": "newData.child('t').val() === now && (newData.child('v').exists() || newData.child('d').exists())",
+            "t": { ".validate": "newData.isNumber()" },
+            "v": { ".validate": "newData.isString() && newData.val().length < 1500000" },
+            "d": { ".validate": "newData.val() === true" },
+            "$other": { ".validate": false }
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    },
+    "codes": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && ((!data.exists() && newData.exists() && root.child('families').child(newData.child('fid').val()).child('members').child(auth.uid).exists()) || (data.exists() && !newData.exists() && root.child('families').child(data.child('fid').val()).child('members').child(auth.uid).exists()))",
+        ".validate": "$code.length === 40 && newData.hasChildren(['fid', 'k', 'exp'])",
+        "fid": { ".validate": "newData.isString() && newData.val().length === 24" },
+        "k": { ".validate": "newData.isString() && newData.val().length < 200" },
+        "exp": { ".validate": "newData.isNumber() && newData.val() < now + 1200000" },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

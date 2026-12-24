@@ -5,7 +5,7 @@ import * as N from './nudge.js';
 import { play } from './player.js';
 import { speak, hush, wake, chime, startRing, stopRing, sfx } from './sound.js';
 import { room, cover, wear, postmark, mood, art, leaves } from './art.js';
-import { KINDS, tasksOn, stateOf, dueNow, postcards } from './daily.js';
+import { KINDS, tasksOn, stateOf, dueNow, postcards, freshNote } from './daily.js';
 import { voice, playVoice } from './voice.js';
 import { WHO } from '../content/who.js';
 import { RELATIONS } from '../content/memory.js';
@@ -34,7 +34,7 @@ const show = v => { view = v; host.dataset.key = ''; hush(); draw(); scrollTo(0,
 function draw() {
   if (view === 'end') return;
   const s = S.settings(), d = new Date(), tasks = tasksOn(S.list('tasks'), d), done = doneToday();
-  const key = JSON.stringify([view, s, lang(), d.getHours(), tripNow(), today().length, tasks.map(t => [t.id, t.name, t.time, stateOf(t, done, d)]), view === 'call' ? S.people() : view === 'album' ? S.sessions().length : 0]);
+  const key = JSON.stringify([view, s, lang(), d.getHours(), tripNow(), today().length, tasks.map(t => [t.id, t.name, t.time, stateOf(t, done, d)]), view === 'call' ? S.people() : view === 'album' ? S.sessions().length : 0, freshNote(S.list('notes'), Date.now())?.id, view === 'album' ? S.list('notes') : 0]);
   if (host.dataset.key === key) return; host.dataset.key = key; wear(host, view === 'home' ? '' : view === 'plan' ? 'cook' : view === 'call' ? 'friend' : view === 'album' ? 'party' : '');
   ({ home, album, plan: planPage, call: callPage, trips })[view]();
 }
@@ -44,22 +44,31 @@ const page = (title, sub, body) => {
 };
 
 function home() {
-  const s = S.settings(), d = new Date(), h = d.getHours(), n = today().length, trip = tripNow(), tasks = tasksOn(S.list('tasks'), d), done = doneToday(), now = dueNow(tasks, done, d)[0], left = tasks.filter(t => !done[t.id]).length;
+  const s = S.settings(), d = new Date(), h = d.getHours(), n = today().length, trip = tripNow(), tasks = tasksOn(S.list('tasks'), d), done = doneToday(), now = dueNow(tasks, done, d)[0], left = tasks.filter(t => !done[t.id]).length, nt = freshNote(S.list('notes'), Date.now());
   const hi = h < 12 ? L('Good morning', '早上好') : h < 18 ? L('Good afternoon', '下午好') : L('Good evening', '晚上好'), photo = S.safeSrc(s.facePhoto || S.people().find(p => p.photo)?.photo), cards = postcards(S.sessions()).length;
   host.innerHTML = `<div class="home2"><div class="view">${room({ tea: n ? .95 : .2, photo })}<p class="meow" role="status" hidden></p><header class="bar"><p class="date">${esc(nice(d, { weekday: 'long' }))}<b>${esc(nice(d, { day: 'numeric', month: 'long' }))}</b></p><button class="pill" id="lang">${L('中文', 'English')}</button></header></div>
     <div class="sheet"><h1>${hi}${L(', ', '，')}${esc(T(s.call))}</h1>
     ${now ? `<div class="due">${art(now.kind)}<p>${L('Now', '现在')} · ${esc(now.time)}<b>${esc(now.name || T(KINDS[now.kind]?.[1]))}</b></p><button class="second" id="see">${L('See', '看看')}</button></div>` : ''}
+    ${nt ? `<button class="letter" id="note">${S.safeSrc(nt.photo) ? `<img src="${S.safeSrc(nt.photo)}" alt="">` : art('card')}<span><small>${esc(nt.by || L('Your family', '家人'))} ${L('sent you something', '发来了')}</small><b>${esc(nt.text || L('A photo for you', '一张照片'))}</b></span></button>` : ''}
     <button class="ticket" id="start"><span class="cover">${cover(trip, s.who)}</span><span class="tk"><small>${n ? L('Another cup?', '再来一杯？') : L('With your tea today', '今天喝茶，陪你')}</small><b>${esc(T(TRIPS[trip].name))}</b><span class="go">${L('Start', '开始')} ${icon('next')}</span></span></button>
     <button class="ghost" id="swap">${L('Choose another journey', '换一个地方')}</button>
     <nav class="doors"><button id="d-plan">${art('list')}${L("Today's list", '今天的事')}${left ? `<i>${left}</i>` : ''}</button><button id="d-album">${art('card')}${L('My postcards', '我的明信片')}${cards ? `<i class="q">${cards}</i>` : ''}</button><button id="d-call">${art('phone')}${L('Call family', '打给家人')}</button></nav>
     <footer><p>${s.who === 'me' ? '' : L('Your family can see how your tea time goes.', '家人看得到你喝茶时间的情况。')}</p><button class="tiny" id="fam">${s.who === 'me' ? L('My record and settings: press and hold', '记录和设置：请长按') : L('Family: press and hold', '家人：请长按')}</button></footer></div></div>`;
   $('#lang').onclick = () => { setLang(lang() === 'zh' ? 'en' : 'zh'); draw(); };
+  if (nt) $('#note').onclick = () => openNote(nt);
   $('.cat', host).onclick = () => { wake(); sfx('meow'); const b = $('.meow', host), says = [L('Meow. You look well today.', '喵～今天气色真好。'), L('Meow. Is it tea time?', '喵～该喝茶了吧？'), L('Purr… stay a while.', '呼噜……多坐一会儿。'), L('Meow. I like it here.', '喵～这里真舒服。')]; b.textContent = says[Math.floor(Math.random() * says.length)]; b.hidden = false; clearTimeout(home.t); home.t = setTimeout(() => { b.hidden = true; }, 3500); };
   $('#start').onclick = () => begin(trip); $('#swap').onclick = () => show('trips'); $('#d-plan').onclick = () => show('plan'); $('#d-album').onclick = () => show('album'); $('#d-call').onclick = () => show('call'); if (now) $('#see').onclick = () => show('plan');
   let t; const f = $('#fam'), open = () => { location.hash = 'family-today'; };
   f.onpointerdown = () => { t = setTimeout(open, 1500); }; f.onpointerup = f.onpointerleave = f.onpointercancel = () => clearTimeout(t); f.oncontextmenu = e => e.preventDefault(); f.onclick = e => { if (e.detail === 0) open(); };
 }
 
+// A photo or a few words from the family, large and read aloud, with one way to answer: a heart.
+function openNote(n) {
+  const o = document.createElement('div'), src = S.safeSrc(n.photo), who = n.by || L('Your family', '家人'); wake(); o.className = 'look'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', who);
+  o.innerHTML = `<div>${src ? `<img class="big4" src="${src}" alt="">` : ''}<p class="says"><b>${esc(who)}</b>${esc(n.text || '')}</p>${n.heart ? '' : `<button class="main" id="heart">${icon('heart')} ${L('Send a heart back', '回一颗爱心')}</button>`}<button class="second" id="shut">${n.heart ? L('Put it back', '放回去') : L('Later', '等一下')}</button></div>`;
+  host.append(o); speak(`${who}${L(' says: ', '说：')}${n.text || L('Here is a photo for you.', '给你看一张照片。')}`); const close = () => { hush(); o.remove(); }; $('#shut').onclick = close;
+  if ($('#heart')) { $('#heart').onclick = () => { const { id, ...x } = S.list('notes').find(y => y.id === n.id) || n; sfx('card'); S.put('notes/' + n.id, { ...x, heart: Date.now() }); close(); }; $('#heart').focus({ preventScroll: true }); }
+}
 function trips() {
   const s = S.settings(), been = new Set(postcards(S.sessions()).map(c => c.trip));
   const ok = tripsFor(s), tile = k => `<button data-k="${k}"><span class="cover">${cover(k, s.who)}</span><b>${esc(T(TRIPS[k].name))}</b>${been.has(k) ? `<small class="been">${icon('check')}</small>` : ''}</button>`;
@@ -90,8 +99,10 @@ function callPage() {
 const card = c => `<span class="cover">${cover(c.trip, S.settings().who)}${postmark(new Date(c.at))}</span><span class="cap"><b>${esc(T(TRIPS[c.trip].name))}</b>${c.text ? `<span>${esc(T(c.text))}</span>` : ''}</span>`;
 function album() {
   const cs = postcards(S.sessions()), got = new Set(cs.map(c => c.trip)), rest = tripsFor(S.settings()).filter(k => !got.has(k));
-  page(L('My postcards', '我的明信片'), cs.length ? L(`${cs.length} so far. Tap one to remember that day.`, `已经收到 ${cs.length} 张。按一张，回想那一天。`) : L('Every journey brings home a postcard.', '每次出门，都会带回一张明信片。'), `<div class="cardsx">${cs.slice(0, 40).map((c, i) => `<button data-i="${i}" class="pc">${card(c)}</button>`).join('')}</div>${rest.length ? `<h2>${L('Not visited yet', '还没去过')}</h2><div class="tours few">${rest.map(k => `<button data-k="${k}"><span class="cover">${cover(k, S.settings().who)}</span><b>${esc(T(TRIPS[k].name))}</b></button>`).join('')}</div>` : ''}`);
+  const ns = S.list('notes').filter(n => n.text || n.photo).sort((a, b) => b.at - a.at).slice(0, 12);
+  page(L('My postcards', '我的明信片'), cs.length ? L(`${cs.length} so far. Tap one to remember that day.`, `已经收到 ${cs.length} 张。按一张，回想那一天。`) : L('Every journey brings home a postcard.', '每次出门，都会带回一张明信片。'), `${ns.length ? `<h2>${L('From the family', '家人发来的')}</h2><div class="notes3">${ns.map((n, i) => `<button data-n="${i}">${S.safeSrc(n.photo) ? `<img src="${S.safeSrc(n.photo)}" alt="">` : art('card')}<b>${esc(n.text || n.by || L('A photo', '照片'))}</b></button>`).join('')}</div><h2>${L('From my journeys', '出门带回来的')}</h2>` : ''}<div class="cardsx">${cs.slice(0, 40).map((c, i) => `<button data-i="${i}" class="pc">${card(c)}</button>`).join('')}</div>${rest.length ? `<h2>${L('Not visited yet', '还没去过')}</h2><div class="tours few">${rest.map(k => `<button data-k="${k}"><span class="cover">${cover(k, S.settings().who)}</span><b>${esc(T(TRIPS[k].name))}</b></button>`).join('')}</div>` : ''}`);
   $$('[data-k]').forEach(b => b.onclick = () => begin(b.dataset.k));
+  $$('[data-n]').forEach(b => b.onclick = () => openNote(ns[b.dataset.n]));
   $$('[data-i]').forEach(b => b.onclick = () => { const c = cs[b.dataset.i], o = document.createElement('div'), say = `${nice(c.at, { weekday: 'long', day: 'numeric', month: 'long' })}${L('. ', '，')}${T(TRIPS[c.trip].name)}${L('. ', '。')}${c.q ? `${T(c.q)} ${L('You said: ', '你说：')}${T(c.text)}` : ''}`;
     o.className = 'look'; o.setAttribute('role', 'dialog'); o.innerHTML = `<div><div class="pc big3">${card(c)}</div><p>${esc(nice(c.at, { weekday: 'long', day: 'numeric', month: 'long' }))}${c.q ? `<br>${esc(T(c.q))}` : ''}</p><button class="main" id="shut">${L('Put it back', '放回去')}</button></div>`; host.append(o); speak(say); $('#shut').onclick = () => { hush(); o.remove(); }; $('#shut').focus({ preventScroll: true }); });
 }

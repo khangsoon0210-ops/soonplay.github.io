@@ -157,7 +157,7 @@ public class MainActivity extends Activity {
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
             Uri u = r.getUrl();
-            if (!HOST.equals(u.getHost())) return null;
+            if (!HOST.equals(u.getHost())) return online(u) ? null : new WebResourceResponse("text/plain", "utf-8", 403, "Blocked", null, new ByteArrayInputStream(new byte[0]));
             String p = u.getPath() == null || u.getPath().length() < 2 ? "index.html" : u.getPath().substring(1);
             try {
                 return new WebResourceResponse(type(p), p.endsWith(".woff2") ? null : "utf-8", getAssets().open("www/" + p));
@@ -173,6 +173,13 @@ public class MainActivity extends Activity {
             if ("tel".equals(u.getScheme())) open(new Intent(Intent.ACTION_DIAL, u));
             return true;
         }
+    }
+
+    /** The linking service is the only place the pages may talk to. data: and blob: never leave the phone. */
+    private static boolean online(Uri u) {
+        String h = u.getHost();
+        if (h == null) return true;
+        return "https".equals(u.getScheme()) && (h.equals("identitytoolkit.googleapis.com") || h.equals("securetoken.googleapis.com") || h.endsWith(".firebasedatabase.app") || h.endsWith(".firebaseio.com"));
     }
 
     private static String type(String p) {

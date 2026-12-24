@@ -1,12 +1,11 @@
 // All saved data goes through here: documents at "collection/id". Two places it can live:
-//  - shared: the page host's database, so two signed-in phones see the same data
-//  - this device only: localStorage (GitHub Pages, or signed out)
-// The Android app or a Firebase version only needs a new backend with load/put/del.
+//  - this device: localStorage. link.js can then keep the family's phones the same.
+//  - shared: the preview host's database, when the page is opened there
 import { DEFAULTS } from './nudge.js';
 import { WHO } from '../content/who.js';
-const KEY = 'teatime:v1', COLS = ['app', 'people', 'sessions', 'videos', 'tasks', 'done'];
+const KEY = 'teatime:v1', COLS = ['app', 'people', 'sessions', 'videos', 'tasks', 'done', 'notes'];
 const docs = new Map(), subs = new Set(), pending = new Map();
-export const store = { shared: false, ready: false, error: '', assets: null };
+export const store = { shared: false, ready: false, error: '', assets: null, onWrite: null };
 const emit = () => subs.forEach(f => f());
 export const onChange = f => (subs.add(f), () => subs.delete(f));
 export const get = p => docs.get(p);
@@ -61,13 +60,18 @@ export async function open() {
   if (db) use('assets').then(a => { store.assets = a; emit(); });
   await backend.open(); store.ready = true; emit();
 }
-export function put(p, v) { if (!store.ready) return; const c = JSON.parse(JSON.stringify(v)); docs.set(p, c); backend.put(p, c); emit(); }
-export function del(p) { if (!store.ready) return; docs.delete(p); backend.del(p); emit(); }
+export function put(p, v) { if (!store.ready) return; const c = JSON.parse(JSON.stringify(v)); docs.set(p, c); backend.put(p, c); store.onWrite?.(p); emit(); }
+export function del(p) { if (!store.ready) return; docs.delete(p); backend.del(p); store.onWrite?.(p); emit(); }
+// ---- for link.js: changes that came from another phone ----
+export const paths = () => [...docs.keys()];
+export function arrive(p, v) { if (!/^(app|people|sessions|tasks|done|notes)\/[\w-]{1,60}$/.test(p)) return; if (v === null) docs.delete(p); else if (v && typeof v === 'object' && !Array.isArray(v)) docs.set(p, v); else return; local.save(); emit(); }
+export function clear() { docs.clear(); local.save(); emit(); }
+export const poke = () => emit();
 // Everything except videos, as one file the family can keep or move to another phone.
 export const backup = () => JSON.stringify({ app: 'tea-time', v: 1, at: Date.now(), docs: Object.fromEntries([...docs].filter(([k]) => !k.startsWith('videos/') && k !== 'app/nudge')) });
 export function restore(text) {
   const o = JSON.parse(text); if (o?.app !== 'tea-time' || typeof o.docs !== 'object') throw new Error('not a backup');
-  const ok = Object.entries(o.docs).filter(([k, v]) => /^(app|people|sessions|tasks|done)\/[\w.-]{1,60}$/.test(k) && v && typeof v === 'object' && !Array.isArray(v));
+  const ok = Object.entries(o.docs).filter(([k, v]) => /^(app|people|sessions|tasks|done|notes)\/[\w.-]{1,60}$/.test(k) && v && typeof v === 'object' && !Array.isArray(v));
   for (const [k, v] of ok) put(k, v); return ok.length;
 }
 export const saveSettings = patch => put('app/settings', { ...docs.get('app/settings'), ...patch });
