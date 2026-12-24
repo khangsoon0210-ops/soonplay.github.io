@@ -51,10 +51,11 @@ export async function join(text) {
   await S.clear(); L = { ...u, fid: row.fid, k, seen: {}, dirty: {} }; setRole('family'); save(); await begin(true);
 }
 export async function leave(erase) {
-  if (L) { await sign(L); if (erase) await db(`families/${L.fid}`, 'DELETE'); else await db(`families/${L.fid}/members/${L.uid}`, 'DELETE'); }
+  if (L) { await sign(L); if (!erase) erase = Object.keys(await db(`families/${L.fid}/members`) || {}).length < 2; if (erase) /* the last phone takes the online copy with it: nobody could read it any more */ await db(`families/${L.fid}`, 'DELETE'); else await db(`families/${L.fid}/members/${L.uid}`, 'DELETE'); }
   forget();
 }
-function forget() { stop(); L = null; key = null; token = null; save(); link.on = false; tell('off'); }
+// The nameless account goes too. Best effort: without a connection it stays behind, tied to nothing.
+function forget() { if (token) http(`${SYNC.auth}/accounts:delete?key=${SYNC.apiKey}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: token.id }) }).catch(() => {}); stop(); L = null; key = null; token = null; save(); link.on = false; tell('off'); }
 
 // ---- staying the same ----
 export async function openLink() { L = load(); if (!L || !canLink()) { L = null; return; } await begin(); }

@@ -15,6 +15,7 @@ import { panel, bind } from './linkui.js';
 import { link, role } from './link.js';
 import { native, onPhone, share, canSave, saveFile } from './phone.js';
 import { careVoice, careRing, hearIt, bindCare } from './care.js';
+import { askAgain, bindAgain, policyButton, bindPolicy } from './privacy.js';
 import { RELATIONS, PETS } from '../content/memory.js';
 import { MONTHS } from '../content/daily.js';
 
@@ -41,7 +42,7 @@ function draw() {
     </header><nav class="tabs">${TABS.map(([k, i, en, zh]) => `<a href="#family-${k}" ${k === tab ? 'aria-current="page"' : ''}>${icon(i)}<span>${L(en, zh)}</span></a>`).join('')}</nav>
     ${warn()}<div class="wrap page">${({ today: pToday, remind: pRemind, facts: pFacts, games: pGames, setup: pSetup })[tab]()}</div>`;
   $('#lang').onclick = () => { setLang(lang() === 'zh' ? 'en' : 'zh'); draw(); };
-  ({ today: bToday, remind: bRemind, facts: bFacts, games: bGames, setup: bSetup })[tab](); bindCare();
+  ({ today: bToday, remind: bRemind, facts: bFacts, games: bGames, setup: bSetup })[tab](); bindCare(); bindPolicy(); bindAgain();
   if (foc) document.getElementById(foc)?.focus({ preventScroll: true }); scrollTo(0, y);
 }
 const warn = () => {
@@ -62,7 +63,7 @@ function pToday() {
   const talk = S.sessions().flatMap(x => (x.items || []).filter(i => i.r === 'shared' && i.q).map(i => ({ ...i, at: x.last }))).slice(-4).reverse();
   const trip = TRIPS[S.sessions().filter(x => dayOf(x.start) === t.k && x.items?.length).at(-1)?.trip];
   const notes = S.list('notes').sort((a, b) => b.at - a.at).slice(0, 4), tasks = tasksOn(S.list('tasks'), new Date()), done = S.get('done/' + t.k) || {}, moods = S.sessions().filter(x => x.mood && x.start > Date.now() - 14 * 864e5).slice(-10);
-  return `<section class="hero ${t.n ? 'yes' : ''}"><div class="who2">${face(WHO[s.who]?.g || 'n', s.who)}<div class="wk" role="img" aria-label="${L(`Played on ${D.slice(-7).filter(d => d.n).length} of the last 7 days`, `最近7天玩了${D.slice(-7).filter(d => d.n).length}天`)}">${D.slice(-7).map(d => `<span class="${d.n ? 'on' : ''}">${icon('cup')}<small>${d.d.toLocaleDateString(lang() === 'zh' ? 'zh-CN' : 'en-GB', { weekday: 'narrow' })}</small></span>`).join('')}</div></div><div><h1>${t.n ? L(`${cap(who)} played today`, `${who}今天玩过了`) : L(`${cap(who)} ${P.has} not played yet today`, `${who}今天还没玩`)}</h1>
+  return `${askAgain()}<section class="hero ${t.n ? 'yes' : ''}"><div class="who2">${face(WHO[s.who]?.g || 'n', s.who)}<div class="wk" role="img" aria-label="${L(`Played on ${D.slice(-7).filter(d => d.n).length} of the last 7 days`, `最近7天玩了${D.slice(-7).filter(d => d.n).length}天`)}">${D.slice(-7).map(d => `<span class="${d.n ? 'on' : ''}">${icon('cup')}<small>${d.d.toLocaleDateString(lang() === 'zh' ? 'zh-CN' : 'en-GB', { weekday: 'narrow' })}</small></span>`).join('')}</div></div><div><h1>${t.n ? L(`${cap(who)} played today`, `${who}今天玩过了`) : L(`${cap(who)} ${P.has} not played yet today`, `${who}今天还没玩`)}</h1>
     <p>${t.n ? (ans ? L(`${mins} min. ${t.first} of ${ans} answered on ${P.his} own, ${t.hint + t.together} with help.`, `${mins} 分钟。${ans} 题里，自己答对 ${t.first} 题，有提示 ${t.hint + t.together} 题。`) : L(`${mins} min.`, `${mins} 分钟。`)) : last ? L(`Last time: ${new Date(last.last).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}, ${clock(last.last)}.`, `上次：${new Date(last.last).toLocaleDateString('zh-CN', { weekday: 'long', day: 'numeric', month: 'long' })} ${clock(last.last)}。`) : L('Nothing recorded yet.', '还没有记录。')}
     ${trip ? L(`Today's outing: ${trip.name.en}.`, `今天玩的是：${trip.name.zh}。`) : ''}
     ${seen ? L(`${P.He} last opened the app at ${clock(seen)}${dayOf(seen) === N.dayKey(new Date()) ? '' : ' on ' + new Date(seen).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}.`, `${P.ta}最近一次打开：${dayOf(seen) === N.dayKey(new Date()) ? '今天' : new Date(seen).toLocaleDateString('zh-CN', { day: 'numeric', month: 'long' })} ${clock(seen)}。`) : ''}</p></div>
@@ -228,6 +229,7 @@ function pSetup() {
   <h2>${L('Family PIN', '家人密码')}</h2><p>${L('Four digits to open this side, so it is not opened by accident.', '打开这一边要输入四位数字，免得不小心按进来。')}</p><div class="grid">${field('pin', L('PIN (leave empty for none)', '密码（不需要就留空）'), s.pin || '', 'inputmode="numeric" maxlength="4" autocomplete="off"')}</div><p class="small" id="pinm" role="status">${s.pin && !s.callPhone ? L('Add a first-call number above. You can use it if you forget the PIN.', '请在上面填第一个电话，忘记密码时可以用它打开。') : ''}</p>
   <h2>${L('Backup', '备份')}</h2><p>${L('One file with the family facts, photos, tasks and records. Use it to move to another phone. Videos are not included. Keep it private.', '一个文件，包括家人资料、照片、安排和记录，换手机时用。不包括影片。请自己收好。')}</p><div class="row">${canSave() ? `<button class="second" id="bk">${icon('save')} ${L('Save a backup', '保存备份')}</button>` : ''}<label class="second file" for="rs">${L('Load a backup', '读取备份')}<input id="rs" type="file" accept=".json,application/json"></label><span id="bkm" role="status"></span></div>
   <h2>${L('What is stored', '存了什么')}</h2><p>${link.on ? L('Your linked phones share a scrambled copy online that only they can read. You can delete it above at any time.', '已连接的手机，在网上共享一份加密的资料，只有它们看得懂。随时可以在上面删除。') : S.store.shared ? L('Family facts, photos, videos and play records are saved with this private page. Anyone you share the page with can see them.', '家人资料、照片、影片和游戏记录，都存在这个私人页面里。你把页面分享给谁，谁就看得到。') : L('Everything stays on this device. Clearing the app data removes it.', '所有资料只存在这台设备，清除应用资料就没了。')} ${L('It records only play inside this app: no location, calls or other apps.', `只记录${P.ta}在这里做的事，不记录位置、通话或其他应用。`)}</p>
+  <div class="row">${policyButton()}</div>
   ${S.store.shared ? '' : `<h2>${L('Delete everything', '删除全部资料')}</h2><p>${link.on ? L('Unlink this phone above first.', '请先在上面断开这台手机。') : L('Removes the names, photos, videos, tasks, messages and records from this phone. This cannot be undone, so save a backup first if you may want them again.', '删掉这台手机上的名字、照片、影片、安排、留言和记录。删了就找不回来，以后还想要的话，请先保存备份。')}</p>${link.on ? '' : `<div class="row"><button class="ghost del" id="wipe">${L('Delete everything on this phone', '删除这台手机上的全部资料')}</button></div>`}`}`;
 }
 function bSetup() {

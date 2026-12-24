@@ -19,6 +19,8 @@ Short daily thinking games for an older person, and a family page that shows whe
 
 **The Back button** (`self.back` in `js/app.js`): the Android app asks it first. It goes one small step back, asks before leaving a game, and never leads from a game into the family's side.
 
+**Privacy** (`privacy.html`, `js/system/privacy.js`): the policy in English, Malay and Chinese, and the agreement asked for before anything is saved. If the app starts to keep or send something new, change the policy and raise `POLICY`. Three marked places must be filled in before release.
+
 **What the phone still needs** (`js/system/care.js`): boxes that ask for a missing voice, notifications, or ringing on time, and go away once that is done.
 
 **Reminder steps** (`js/system/nudge.js`): banner, family photo and message, full-screen ring, family is told to call, stay-here time. Every reminder ends by itself. Stay-here time stays off until a family number and an emergency number are filled in.

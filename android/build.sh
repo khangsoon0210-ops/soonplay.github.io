@@ -16,7 +16,8 @@ work=$(mktemp -d)
 echo "working in $work"
 
 mkdir -p "$work/assets/www" "$work/gen" "$work/classes"
-cp -r "$root/index.html" "$root/css" "$root/js" "$work/assets/www/"
+grep -qE "\[(YOUR NAME|PRIVACY EMAIL|SERVER LOCATION)" "$root/privacy.html" && echo "NOTE: privacy.html still has places to fill in. Do not release this build."
+cp -r "$root/index.html" "$root/privacy.html" "$root/css" "$root/js" "$work/assets/www/"
 
 aapt package -f -m -J "$work/gen" -M "$here/AndroidManifest.xml" -S "$here/res" -I "$jar"
 javac -nowarn --release 8 -cp "$jar" -d "$work/classes" "$work"/gen/app/teatime/family/*.java "$here"/src/app/teatime/family/*.java

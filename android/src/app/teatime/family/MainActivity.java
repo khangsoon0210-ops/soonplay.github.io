@@ -296,6 +296,7 @@ public class MainActivity extends Activity {
             Uri u = r.getUrl();
             if (HOST.equals(u.getHost())) return false;
             if ("tel".equals(u.getScheme())) open(new Intent(Intent.ACTION_DIAL, u));
+            if ("mailto".equals(u.getScheme())) open(new Intent(Intent.ACTION_SENDTO, u));
             return true;
         }
     }
