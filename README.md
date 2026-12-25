@@ -27,6 +27,8 @@ Short daily thinking games for an older person, and a family page that shows whe
 
 **Where data lives** (`js/system/store.js`): on the phone, one entry per record (`disk.js`), so a photo that does not fit can never stop a medicine tick from being saved. Before telling anyone that something is done, ask `S.saved(path)`. When two phones are linked, `js/system/link.js` keeps them the same through an online service that only ever holds encrypted text (`seal.js`). Linking is off until `js/config.js` is filled in: see [docs/linking.md](docs/linking.md). Never put real family names, photos or phone numbers in this repository.
 
+**Feedback from testers** (`js/system/feedback.js`): the button at the bottom of set-up and the family pages opens a filled-in GitHub issue, or shares the same text by chat. The app itself sends nothing.
+
 ## Run and test
 
     npm start    # http://localhost:8080

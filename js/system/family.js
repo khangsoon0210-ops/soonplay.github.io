@@ -15,6 +15,7 @@ import { panel, bind } from './linkui.js';
 import { link, role } from './link.js';
 import { native, onPhone, share, canSave, saveFile } from './phone.js';
 import { careVoice, careRing, hearIt, bindCare } from './care.js';
+import { feedbackButton, bindFeedback } from './feedback.js';
 import { askAgain, bindAgain, policyButton, bindPolicy } from './privacy.js';
 import { RELATIONS, PETS } from '../content/memory.js';
 import { MONTHS } from '../content/daily.js';
@@ -40,9 +41,9 @@ function draw() {
   const y = scrollY, foc = document.activeElement?.id;
   host.innerHTML = `<header class="top"><div class="wrap"><b>${icon('cup')} ${me() ? L('Tea time', '喝茶时间') : esc(name())}</b><span class="grow"></span><button class="ghost" id="lang">${L('中文', 'English')}</button>${link.on && role() === 'family' ? '' : `<a class="ghost" href="#tea">${L('Open the game side', '打开游戏画面')}</a>`}</div>
     </header><nav class="tabs">${TABS.map(([k, i, en, zh]) => `<a href="#family-${k}" ${k === tab ? 'aria-current="page"' : ''}>${icon(i)}<span>${L(en, zh)}</span></a>`).join('')}</nav>
-    ${warn()}<div class="wrap page">${({ today: pToday, remind: pRemind, facts: pFacts, games: pGames, setup: pSetup })[tab]()}</div>`;
+    ${warn()}<div class="wrap page">${({ today: pToday, remind: pRemind, facts: pFacts, games: pGames, setup: pSetup })[tab]()}<div class="fbrow">${feedbackButton()}</div></div>`;
   $('#lang').onclick = () => { setLang(lang() === 'zh' ? 'en' : 'zh'); draw(); };
-  ({ today: bToday, remind: bRemind, facts: bFacts, games: bGames, setup: bSetup })[tab](); bindCare(); bindPolicy(); bindAgain();
+  ({ today: bToday, remind: bRemind, facts: bFacts, games: bGames, setup: bSetup })[tab](); bindCare(); bindPolicy(); bindAgain(); bindFeedback();
   if (foc) document.getElementById(foc)?.focus({ preventScroll: true }); scrollTo(0, y);
 }
 const warn = () => {

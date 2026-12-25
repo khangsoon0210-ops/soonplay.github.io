@@ -5,6 +5,7 @@ import { canLink } from './link.js';
 import { careVoice, careRing, bindCare } from './care.js';
 import { onPhone } from './phone.js';
 import { agreed, consent, points, policyButton, bindPolicy } from './privacy.js';
+import { feedbackButton, bindFeedback } from './feedback.js';
 import { WHO, LOVES, WORK, pronoun } from '../content/who.js';
 
 export function mountSetup(host, done) {
@@ -23,12 +24,12 @@ export function mountSetup(host, done) {
   function draw() {
     const [h, p, body] = Q[step](), last = step === Q.length - 1;
     host.className = 'tea-side'; host.innerHTML = `<div class="setup"><header class="bar">${step ? `<button class="ghost" id="back">${icon('undo')}<span>${L('Back', '上一步')}</span></button>` : '<span></span>'}<button class="ghost" id="lang">${L('中文', 'English')}</button></header>
-      <h1>${esc(h)}</h1><p>${esc(p)}</p>${body}${last || step === 0 ? '' : `<button class="main huge" id="ok">${step === 4 ? L('Agree and go on', '同意，继续') : step > 1 && !(step === 2 ? a.loves.length : a.work) ? L('Skip', '跳过') : L('Next', '下一步')}</button>`}</div>`; scrollTo(0, 0);
+      <h1>${esc(h)}</h1><p>${esc(p)}</p>${body}${last || step === 0 ? '' : `<button class="main huge" id="ok">${step === 4 ? L('Agree and go on', '同意，继续') : step > 1 && !(step === 2 ? a.loves.length : a.work) ? L('Skip', '跳过') : L('Next', '下一步')}</button>`}${feedbackButton()}</div>`; scrollTo(0, 0);
     $('#lang').onclick = () => { keep(); setLang(lang() === 'zh' ? 'en' : 'zh'); draw(); }; if ($('#back')) $('#back').onclick = () => { keep(); step--; draw(); }; if ($('#ok')) $('#ok').onclick = () => { keep(); step++; if (step === Q.length - 1) save(); draw(); };
     $$('[data-v]').forEach(b => b.onclick = () => { if (a.who !== b.dataset.v) { a.call = null; a.agree = false; } a.who = b.dataset.v; step = 1; draw(); });
     $$('[data-m]').forEach(b => b.onclick = () => { const k = b.dataset.m, y = scrollY; a.loves = a.loves.includes(k) ? a.loves.filter(x => x !== k) : [...a.loves, k]; draw(); scrollTo(0, y); });
     $$('[data-w]').forEach(b => b.onclick = () => { const y = scrollY; a.work = a.work === b.dataset.w ? '' : b.dataset.w; draw(); scrollTo(0, y); });
-    bindPolicy(); if ($('#agree')) { $('#ok').disabled = !a.agree; $('#agree').onchange = e => { a.agree = e.target.checked; $('#ok').disabled = !a.agree; }; }
+    bindPolicy(); bindFeedback(); if ($('#agree')) { $('#ok').disabled = !a.agree; $('#agree').onchange = e => { a.agree = e.target.checked; $('#ok').disabled = !a.agree; }; }
     if (last) { bindCare(); $('#go').onclick = () => done('tea'); $('#fam').onclick = () => done('family-facts'); }
   }
   const keep = () => { if ($('#czh')) a.call = { zh: $('#czh').value.trim() || WHO[a.who].call.zh, en: $('#cen').value.trim() || WHO[a.who].call.en }; };
