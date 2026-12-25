@@ -38,8 +38,8 @@ function draw() {
   if (host.dataset.key === key) return; host.dataset.key = key; wear(host, view === 'home' ? '' : view === 'plan' ? 'cook' : view === 'call' ? 'friend' : view === 'album' ? 'party' : '');
   ({ home, album, plan: planPage, call: callPage, trips })[view]();
 }
-const page = (title, sub, body) => {
-  host.innerHTML = `<div class="page2"><header class="bar"><button class="pill" id="home">${icon('back')}<span>${L('Home', '回主页')}</span></button></header><h1>${title}</h1>${sub ? `<p class="lead">${sub}</p>` : ''}${body}</div>`;
+const page = (title, sub, body, pic = '') => {
+  host.innerHTML = `<div class="page2"><div class="hd"><header class="bar"><button class="pill" id="home">${icon('back')}<span>${L('Home', '回主页')}</span></button></header><div class="ttl"><div><h1>${title}</h1>${sub ? `<p class="lead">${sub}</p>` : ''}</div>${pic ? art(pic) : ''}</div></div><div class="bd">${body}</div></div>`;
   $('#home').onclick = () => show('home');
 };
 
@@ -72,7 +72,7 @@ function openNote(n) {
 function trips() {
   const s = S.settings(), been = new Set(postcards(S.sessions()).map(c => c.trip));
   const ok = tripsFor(s), tile = k => `<button data-k="${k}"><span class="cover">${cover(k, s.who)}</span><b>${esc(T(TRIPS[k].name))}</b>${been.has(k) ? `<small class="been">${icon('check')}</small>` : ''}</button>`;
-  page(L('Where shall we go today?', '今天想去哪里？'), '', PLACES.map(([n, ks]) => `<section class="area"><h2>${esc(T(n))}</h2><div class="tours two">${ks.filter(k => ok.includes(k)).map(tile).join('')}</div></section>`).join(''));
+  page(L('Where shall we go today?', '今天想去哪里？'), '', PLACES.map(([n, ks]) => `<section class="area"><h2>${esc(T(n))}</h2><div class="tours two">${ks.filter(k => ok.includes(k)).map(tile).join('')}</div></section>`).join(''), 'trip');
   $$('[data-k]').forEach(b => b.onclick = () => begin(b.dataset.k));
 }
 
@@ -82,7 +82,7 @@ function planPage() {
   page(L("Today's list", '今天的事'), tasks.length ? '' : L('Nothing on the list. Enjoy your day.', '今天没有安排，好好享受吧。'), `${kept ? '' : `<p class="keep" role="alert">${L(`This phone could not save your tick. If you took your medicine, do not take it again. Please tell ${helper}.`, `手机没有记下来。药吃过了，就不要再吃。请告诉${helper}。`)}</p>`}<ul class="todo">${tasks.map(t => {
     const st = stateOf(t, done, d), med = t.kind === 'med';
     return `<li class="${st}">${art(t.kind)}<div><small>${esc(t.time)}</small><b>${esc(t.name || T(KINDS[t.kind]?.[1] || KINDS.other[1]))}</b>${st === 'done' ? `<em>${icon('check')} ${med ? L(`Taken at ${clock(done[t.id])}. Do not take it again.`, `${clock(done[t.id])} 已经吃了，不用再吃。`) : L(`Done at ${clock(done[t.id])}`, `${clock(done[t.id])} 做好了`)}</em>` : st === 'missed' && med ? `<em>${L(`The time has passed. Ask ${helper} before you take it.`, `时间过了，先问问${helper}再吃。`)}</em>` : st === 'later' ? `<em>${L('Later', '还没到时间')}</em>` : ''}</div>
-    ${st === 'done' ? `<button class="ghost" data-undo="${t.id}" ${med ? 'data-med="1"' : ''}>${L('Undo', '撤回')}</button>` : st === 'now' || !med && st === 'missed' ? `<button class="main" data-do="${t.id}">${med ? L('I took it', '吃好了') : L('Done', '做好了')}</button>` : med && st === 'missed' ? `<button class="second" data-do="${t.id}">${L('I asked, and took it', '问过了，吃好了')}</button>` : early(t, done, d) ? `<button class="second" data-do="${t.id}">${med ? L('Already took it', '已经吃了') : L('Already done', '已经做好了')}</button>` : ''}</li>`; }).join('')}</ul>${calls()}`);
+    ${st === 'done' ? `<button class="ghost" data-undo="${t.id}" ${med ? 'data-med="1"' : ''}>${L('Undo', '撤回')}</button>` : st === 'now' || !med && st === 'missed' ? `<button class="main" data-do="${t.id}">${med ? L('I took it', '吃好了') : L('Done', '做好了')}</button>` : med && st === 'missed' ? `<button class="second" data-do="${t.id}">${L('I asked, and took it', '问过了，吃好了')}</button>` : early(t, done, d) ? `<button class="second" data-do="${t.id}">${med ? L('Already took it', '已经吃了') : L('Already done', '已经做好了')}</button>` : ''}</li>`; }).join('')}</ul>${tasks.length ? '' : `<div class="none">${cup(.8, true)}</div>`}${calls()}`, 'list');
   const set = (id, v) => { const x = { ...doneToday() }; if (v) x[id] = v; else delete x[id]; S.put('done/' + day(), x); };
   $$('[data-do]').forEach(b => b.onclick = () => { wake(); sfx('good'); set(b.dataset.do, Date.now()); }); $$('[data-undo]').forEach(b => b.onclick = () => { // for medicine, one stray tap must not lead to a second dose
     if (!b.dataset.med || b.dataset.sure === '1') return set(b.dataset.undo, 0);
@@ -94,7 +94,7 @@ function planPage() {
 function callPage() {
   const s = S.settings(), ps = S.people().filter(p => p.kind !== 'pet' && p.name && p.phone), first = s.callPhone && !ps.some(p => p.phone === s.callPhone);
   const tile = (name, tel, sub, photo) => `<a href="${esc(telHref(tel))}">${photo ? `<img src="${photo}" alt="">` : `<span class="init">${esc([...name][0] || '?')}</span>`}<b>${esc(name)}</b><small>${esc(sub)}</small><span class="num2">${icon('phone')} ${esc(tel)}</span></a>`;
-  page(L('Who shall we call?', '想打给谁？'), ps.length || first ? L('Tap a face to call.', '按一下照片就能打。') : L('Your family can add numbers here.', '请家人把电话加进来。'), `<div class="book">${first ? tile(s.callName || L('Family', '家人'), s.callPhone, '', S.safeSrc(s.facePhoto)) : ''}${ps.map(p => tile(p.name, p.phone, T(RELATIONS[p.relation]), S.safeSrc(p.photo))).join('')}</div>${voice() ? `<button class="second hearme" id="hearme">${icon('sound')} ${L(`Hear a message from ${esc(s.callName || 'your family')}`, `听${esc(s.callName || '家人')}的留言`)}</button>` : ''}${s.emergency ? `<a class="call sos" href="${esc(telHref(s.emergency))}">${icon('phone')}<span>${L('Emergency', '紧急求助')}<small>${esc(s.emergency)}</small></span></a>` : ''}`);
+  page(L('Who shall we call?', '想打给谁？'), ps.length || first ? L('Tap a face to call.', '按一下照片就能打。') : L('Your family can add numbers here.', '请家人把电话加进来。'), `<div class="book">${first ? tile(s.callName || L('Family', '家人'), s.callPhone, '', S.safeSrc(s.facePhoto)) : ''}${ps.map(p => tile(p.name, p.phone, T(RELATIONS[p.relation]), S.safeSrc(p.photo))).join('')}</div>${voice() ? `<button class="second hearme" id="hearme">${icon('sound')} ${L(`Hear a message from ${esc(s.callName || 'your family')}`, `听${esc(s.callName || '家人')}的留言`)}</button>` : ''}${s.emergency ? `<a class="call sos" href="${esc(telHref(s.emergency))}">${icon('phone')}<span>${L('Emergency', '紧急求助')}<small>${esc(s.emergency)}</small></span></a>` : ''}${ps.length || first ? '' : `<div class="none"><span class="trio">${face('f', 'grandma')}${face('m')}${face('f')}</span></div>`}`, 'phone');
   if ($('#hearme')) $('#hearme').onclick = () => { hush(); playVoice(); };
 }
 
@@ -103,7 +103,7 @@ const card = c => `<span class="cover">${cover(c.trip, S.settings().who)}${postm
 function album() {
   const cs = postcards(S.sessions()), got = new Set(cs.map(c => c.trip)), rest = tripsFor(S.settings()).filter(k => !got.has(k));
   const ns = S.list('notes').filter(n => n.text || n.photo).sort((a, b) => b.at - a.at).slice(0, 12);
-  page(L('My postcards', '我的明信片'), cs.length ? L(`${cs.length} so far. Tap one to remember that day.`, `已经收到 ${cs.length} 张。按一张，回想那一天。`) : L('Every journey brings home a postcard.', '每次出门，都会带回一张明信片。'), `${ns.length ? `<h2>${L('From the family', '家人发来的')}</h2><div class="notes3">${ns.map((n, i) => `<button data-n="${i}">${S.safeSrc(n.photo) ? `<img src="${S.safeSrc(n.photo)}" alt="">` : art('card')}<b>${esc(n.text || n.by || L('A photo', '照片'))}</b></button>`).join('')}</div><h2>${L('From my journeys', '出门带回来的')}</h2>` : ''}<div class="cardsx">${cs.slice(0, 40).map((c, i) => `<button data-i="${i}" class="pc">${card(c)}</button>`).join('')}</div>${rest.length ? `<h2>${L('Not visited yet', '还没去过')}</h2><div class="tours few">${rest.map(k => `<button data-k="${k}"><span class="cover">${cover(k, S.settings().who)}</span><b>${esc(T(TRIPS[k].name))}</b></button>`).join('')}</div>` : ''}`);
+  page(L('My postcards', '我的明信片'), cs.length ? L(`${cs.length} so far. Tap one to remember that day.`, `已经收到 ${cs.length} 张。按一张，回想那一天。`) : L('Every journey brings home a postcard.', '每次出门，都会带回一张明信片。'), `${ns.length ? `<h2>${L('From the family', '家人发来的')}</h2><div class="notes3">${ns.map((n, i) => `<button data-n="${i}">${S.safeSrc(n.photo) ? `<img src="${S.safeSrc(n.photo)}" alt="">` : art('card')}<b>${esc(n.text || n.by || L('A photo', '照片'))}</b></button>`).join('')}</div><h2>${L('From my journeys', '出门带回来的')}</h2>` : ''}<div class="cardsx">${cs.slice(0, 40).map((c, i) => `<button data-i="${i}" class="pc">${card(c)}</button>`).join('')}</div>${rest.length ? `<h2>${L('Not visited yet', '还没去过')}</h2><div class="tours few">${rest.map(k => `<button data-k="${k}"><span class="cover">${cover(k, S.settings().who)}</span><b>${esc(T(TRIPS[k].name))}</b></button>`).join('')}</div>` : ''}`, 'card');
   $$('[data-k]').forEach(b => b.onclick = () => begin(b.dataset.k));
   $$('[data-n]').forEach(b => b.onclick = () => openNote(ns[b.dataset.n]));
   $$('[data-i]').forEach(b => b.onclick = () => { const c = cs[b.dataset.i], o = document.createElement('div'), say = `${nice(c.at, { weekday: 'long', day: 'numeric', month: 'long' })}${L('. ', '，')}${T(TRIPS[c.trip].name)}${L('. ', '。')}${c.q ? `${T(c.q)} ${L('You said: ', '你说：')}${T(c.text)}` : ''}`;

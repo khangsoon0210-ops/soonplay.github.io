@@ -10,8 +10,8 @@ export function play(host, rounds, { onItem, onEnd, onQuit, bare, walker = '' })
   const read = r => [r.lead && T(r.lead), r.big && T(r.big), T(r.ask)].filter(Boolean).join(' ');
   const frame = (i, r) => {
     const aloud = voiceState() === 'missing' ? '' : `<button class="pill" id="again">${icon('sound')}<span>${L('Read it to me', '念给我听')}</span></button>`; // no button that does nothing
-    host.innerHTML = `${bare ? '' : `<header class="bar"><button class="pill" id="quit">${icon('close')}<span>${L('Stop here', '先到这里')}</span></button>${aloud}</header>
-      ${rounds.length > 1 ? `<div class="track" role="img" aria-label="${L(`${i + 1} of ${rounds.length}`, `第 ${i + 1} 题，共 ${rounds.length} 题`)}">${rounds.map((_, j) => `<i class="${j < i ? 'full' : j === i ? 'now' : ''}"></i>`).join('')}<span class="walker" style="left:${i / (rounds.length - 1) * 100}%">${walker}</span></div>` : ''}`}
+    host.innerHTML = `${bare ? '' : `<div class="hd"><header class="bar"><button class="pill" id="quit">${icon('close')}<span>${L('Stop here', '先到这里')}</span></button>${aloud}</header>
+      ${rounds.length > 1 ? `<div class="track" role="img" aria-label="${L(`${i + 1} of ${rounds.length}`, `第 ${i + 1} 题，共 ${rounds.length} 题`)}">${rounds.map((_, j) => `<i class="${j < i ? 'full' : j === i ? 'now' : ''}"></i>`).join('')}<span class="walker" style="left:${i / (rounds.length - 1) * 100}%">${walker}</span></div>` : ''}</div>`}
       <section class="round k-${r.kind}">${bare ? `<div class="say">${aloud}</div>` : ''}
       ${r.lead && !bare ? `<p class="scene">${esc(T(r.lead))}</p>` : ''}<div id="stage"></div><div id="work" aria-live="polite"></div></section>`;
     if (!bare) $('#quit').onclick = () => { quit(); onQuit(); };
@@ -30,7 +30,7 @@ export function play(host, rounds, { onItem, onEnd, onQuit, bare, walker = '' })
     el.innerHTML = `<div class="done">${res === 'skip' ? '' : `<span class="tick">${icon('check')}</span>`}<p><b>${esc(yes)}</b> ${esc(txt)}</p><button class="main" id="next">${label || L('Next', '下一个')} ${icon('next')}</button></div>`;
     if (['first', 'hint', 'together', 'shared', 'moved'].includes(res)) sfx('good'); speak(`${yes} ${txt}`); $('#next').onclick = () => ok(); $('#next').focus({ preventScroll: true }); $('#next').scrollIntoView({ block: 'nearest' });
   });
-  const foot = bare ? `<div class="foot"><button class="ghost" id="hint">${L('Give me a hint', '给我一点提示')}</button></div>` : `<div class="foot"><button class="ghost" id="hint">${L('Give me a hint', '给我一点提示')}</button><button class="ghost" id="skip">${L('Skip this one', '跳过这题')}</button></div>`;
+  const foot = bare ? `<div class="foot"><button class="second" id="hint">${icon('bulb')} ${L('Give me a hint', '给我一点提示')}</button></div>` : `<div class="foot"><button class="second" id="hint">${icon('bulb')} ${L('Give me a hint', '给我一点提示')}</button><button class="ghost" id="skip">${L('Skip this one', '跳过这题')}</button></div>`;
 
   // Any question with answers to tap. `replay` shows the clip again when help is needed.
   const choose = (el, r, replay) => new Promise(ok => {

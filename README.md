@@ -29,6 +29,8 @@ Short daily thinking games for an older person, and a family page that shows whe
 
 **Feedback from testers** (`js/system/feedback.js`): the button at the bottom of set-up and the family pages opens a filled-in GitHub issue, or shares the same text by chat. The app itself sends nothing.
 
+**Look** (`css/app.css`): the player's screens are a coloured top (`.hd`, colours per journey in `LOOK` in `art.js`) with a cream sheet over it (`.bd`). Titles use Baloo 2 for English and the handwritten font for Chinese. App icons are in `icons/`.
+
 ## Run and test
 
     npm start    # http://localhost:8080

@@ -11,7 +11,7 @@ export const T = b => b ? b[lang()] ?? b.en : '';
 const P = {
   sound: 'M4 9v6h4l5 4V5L8 9zM16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12', phone: 'M6 3h4l2 5-2.5 1.8a12 12 0 0 0 5 5L16.2 12.3 21 14.500v4A2.5 2.5 0 0 1 18.5 21 15.5 15.5 0 0 1 3 5.5 2.5 2.5 0 0 1 6 3z',
   bell: 'M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4', close: 'M6 6l12 12M18 6L6 18', check: 'M4 12.500l5.5 5.500L20 7', people: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-2a7 7 0 0 1 14 0v2M16 3.500a4 4 0 0 1 0 7M18.5 13.500A7 7 0 0 1 22 19v2',
-  today: 'M4 5h16v16H4zM4 10h16M8 2v5M16 2v5', film: 'M3 5h18v14H3zM10 9l5 3-5 3z', gear: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 4.500v5M8 14.500v5', back: 'M15 5l-7 7 7 7', heart: 'M12 20S4 15 4 9a4 4 0 0 1 8-2 4 4 0 0 1 8 2c0 6-8 11-8 11z', share: 'M12 15V4M8 8l4-4 4 4M5 12v8h14v-8', save: 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-7h8v7', next: 'M5 12h13M12 5l7 7-7 7', undo: 'M9 7L4 12l5 5M4 12h10a5 5 0 0 1 0 10h-2', cup: 'M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h2a2 2 0 0 1 0 5h-2',
+  bulb: 'M9 18h6M10 21.500h4M8.500 15a6.500 6.500 0 1 1 7 0v0H8.500z', today: 'M4 5h16v16H4zM4 10h16M8 2v5M16 2v5', film: 'M3 5h18v14H3zM10 9l5 3-5 3z', gear: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 4.500v5M8 14.500v5', back: 'M15 5l-7 7 7 7', heart: 'M12 20S4 15 4 9a4 4 0 0 1 8-2 4 4 0 0 1 8 2c0 6-8 11-8 11z', share: 'M12 15V4M8 8l4-4 4 4M5 12v8h14v-8', save: 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-7h8v7', next: 'M5 12h13M12 5l7 7-7 7', undo: 'M9 7L4 12l5 5M4 12h10a5 5 0 0 1 0 10h-2', cup: 'M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h2a2 2 0 0 1 0 5h-2',
 };
 export const icon = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[k]}"/></svg>`;
 export const telHref = n => 'tel:' + String(n).replace(/[^\d+*#]/g, '');
