@@ -126,11 +126,11 @@ svg{display:block}
 .round h2{font-size:clamp(28px,7vw,40px);line-height:1.25;margin-bottom:16px}
 .big{background:#fff;border-radius:26px;padding:22px;font-size:clamp(27px,6.8vw,38px);line-height:1.4;font-weight:700;box-shadow:0 5px 0 #0000001a}.num{font-family:var(--body);letter-spacing:.04em;overflow-wrap:anywhere;text-align:center;margin-top:10px}
 #stage>.pic{font-size:110px;line-height:1.1;text-align:center}.photo{display:block;width:100%;max-height:42vh;object-fit:contain;border-radius:26px;background:#fff}
-.opts{display:grid;gap:14px}.opts.pics{grid-template-columns:repeat(2,minmax(0,1fr))}.opts.pics.n3{grid-template-columns:repeat(3,minmax(0,1fr))}.opts.pics:has(svg){grid-template-columns:repeat(2,minmax(0,1fr))}
+.opts{display:grid;gap:14px}.opts.pics{grid-template-columns:repeat(2,minmax(0,1fr))}.opts.pics.n3{grid-template-columns:repeat(3,minmax(0,1fr))}.opts.pics:has(svg:not(.px)){grid-template-columns:repeat(2,minmax(0,1fr))}
 .opts button,.grid3 button,.bins button,.pad button,.tiles button{background:#fff;color:#2b1a12;border:2px solid var(--edge);border-radius:22px;font-weight:700;box-shadow:0 4px 0 var(--shade);transition:transform .08s,box-shadow .08s}
 .opts button:active,.grid3 button:active,.bins button:active,.pad button:active,.tiles button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--shade)}
 .opts button{display:flex;align-items:center;justify-content:center;gap:16px;min-height:80px;padding:14px 18px;font-size:26px;line-height:1.25}
-.pics button{flex-direction:column;gap:6px}.opts .pic{font-size:58px;line-height:1.15}.pics svg{width:min(100%,190px)}
+.pics button{flex-direction:column;gap:6px}.opts .pic{font-size:58px;line-height:1.15}.pics svg:not(.px){width:min(100%,190px)}
 .dot{width:44px;height:44px;border-radius:50%;border:3px solid #2b1a12;flex:none}
 .opts button:disabled{opacity:.42;border-style:dashed;box-shadow:none}.glow{outline:7px solid var(--red)!important;outline-offset:3px;animation:gl 1.3s infinite alternate}@keyframes gl{to{outline-color:#ff8d7e}}
 .steps button{justify-content:flex-start;text-align:start}.steps .pic{font-size:44px}.steps span:nth-child(2){flex:1}.steps b{width:46px;height:46px;border-radius:50%;border:3px dashed var(--edge);display:grid;place-items:center}.steps button.set{opacity:1;border-style:solid;background:#fff4d6}.set b{background:var(--red);border:0;color:#fff}
@@ -167,6 +167,8 @@ div.done{background:#fff;border-radius:28px;padding:26px 20px;display:grid;gap:1
 .cards2 .back{background:repeating-linear-gradient(45deg,#c1281d 0 10px,#d6443a 10px 20px);border:5px solid #fff}.cards2 .back::after{content:"茶";font:700 34px var(--title);color:#ffe9b8;background:#c1281d;border-radius:50%;width:54px;height:54px;display:grid;place-items:center}.cards2 .front{background:#fff;opacity:0;transform:scaleX(.2);font-weight:700;font-size:17px;line-height:1.15;color:#2b1a12}.cards2 .front i{font-style:normal;font-size:46px;line-height:1.2}.cards2 .up .back{opacity:0;transform:scaleX(.2)}.cards2 .up .front{opacity:1;transform:none}.cards2 .set .front{background:#e4f2dc}
 .gym{background:linear-gradient(#cfe8dc 79%,#a9cdbb 0);aspect-ratio:16/13;max-height:46vh;margin:auto;width:100%;border-color:#fff}.reps{display:flex;gap:12px;justify-content:center}.reps i{width:26px;height:26px;border-radius:50%;border:3px solid var(--edge);background:#fff}.reps .on{background:#2e7d46;border-color:#1f5a31}
 .drum{display:block;margin:0 auto;border:0;background:none;padding:0;width:min(290px,78%)}.drum svg{width:100%}.drum.hit{animation:hit .25s}@keyframes hit{40%{transform:translateY(7px) scale(.96)}}.count{text-align:center;margin:10px auto;font-size:28px;font-weight:700;min-height:1.4em}.wide{width:100%;min-height:64px;font-size:23px;background:#fff}
+/* drawn pictures: as big as the letters around them */
+.px{display:inline-block;width:1.2em;height:1.2em;vertical-align:-.25em;flex:none}.pic .px,.things .px,.front .px{vertical-align:middle}
 /* small touches */
 .art{width:52px;height:52px;flex:none}.doors .art{width:50px;height:50px}.due .art{width:46px;height:46px}.chip .art{width:26px;height:26px}.ticks .art{width:28px;height:28px}.tasks .art{width:40px;height:40px;align-self:end;margin-bottom:4px}
 .area{display:grid;gap:12px}.area h2{font-size:27px;margin:6px 0 0}.tours.two{grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:14px}.two .cover{height:112px}.two b{font-size:22px;padding:9px 12px 12px}.tours .been{background:#2e7d46;padding:5px 7px;top:8px;right:8px;display:grid}

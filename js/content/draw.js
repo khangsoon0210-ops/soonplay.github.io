@@ -1,4 +1,5 @@
 // Drawing helpers shared by the animated stories.
+import { shape } from './picture.js';
 import { B, opt } from './kit.js';
 import { WHO } from './who.js';
 
@@ -26,4 +27,4 @@ export const animal = (x, y, k, t) => {
 export const frame = (id, sky, body) => `<svg viewBox="0 0 480 300" role="img" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs><rect width="480" height="300" fill="url(#${id})"/>${body}</svg>`;
 export const num = (n, unit) => B(`${n}`, `${n}${unit}`);
 export const near = (n, unit) => [n + 1, n - 1, n + 2, n + 3].filter(x => x > 0).map(x => opt(num(x, unit)));
-export const pic = (x, y, e, size = 30, rot = 0) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${size}" text-anchor="middle" transform="rotate(${rot} ${x.toFixed(1)} ${y.toFixed(1)})">${e}</text>`;
+export const pic = (x, y, e, size = 30, rot = 0) => { const [body, box] = shape(e), k = size * 1.15; return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot}) translate(${(-k / 2).toFixed(1)} ${(-size * .92).toFixed(1)}) scale(${(k / box).toFixed(3)})">${body}</g>`; };

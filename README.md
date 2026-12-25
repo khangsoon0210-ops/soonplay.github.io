@@ -31,6 +31,8 @@ Short daily thinking games for an older person, and a family page that shows whe
 
 **Look** (`css/app.css`): the player's screens are a coloured top (`.hd`, colours per journey in `LOOK` in `art.js`) with a cream sheet over it (`.bd`). Titles use Baloo 2 for English and the handwritten font for Chinese. App icons are in `icons/`.
 
+**Pictures** (`js/content/pics.js`): write an emoji in the content and `picture.js` shows our drawing of it, the same on every phone. Rarer ones come from Fluent Emoji (MIT, `pics-more.js`); draw one in `pics.js` to replace it. A test fails if an emoji has no drawing.
+
 ## Run and test
 
     npm start    # http://localhost:8080

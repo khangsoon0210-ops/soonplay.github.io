@@ -15,6 +15,7 @@ import { panel, bind } from './linkui.js';
 import { link, role } from './link.js';
 import { native, onPhone, share, canSave, saveFile } from './phone.js';
 import { careVoice, careRing, hearIt, bindCare } from './care.js';
+import { pics } from '../content/picture.js';
 import { feedbackButton, bindFeedback } from './feedback.js';
 import { askAgain, bindAgain, policyButton, bindPolicy } from './privacy.js';
 import { RELATIONS, PETS } from '../content/memory.js';
@@ -85,7 +86,7 @@ function pToday() {
     ${played ? `<details><summary>${L('Show as a table', '用表格看')}</summary><div class="scroll"><table><tr><th>${L('Day', '日期')}</th><th>${L(`On ${P.his} own`, '自己')}</th><th>${L('Hint', '提示')}</th><th>${L('Together', '一起')}</th></tr>${D.filter(d => d.n).map(d => `<tr><td>${d.d.getDate()}/${d.d.getMonth() + 1}</td><td>${d.first}</td><td>${d.hint}</td><td>${d.together}</td></tr>`).join('')}</table></div></details>` : ''}</section>
   ${by.length ? `<section><h2>${L(`Answered on ${P.his} own, by skill`, '各种能力，自己答对的比例')}</h2><div class="rows">${by.map(b => `<div><span>${esc(T(SKILLS[b.g]))}</span><span class="track"><i style="width:${b.ok / b.n * 100}%"></i></span><b>${b.ok}/${b.n}</b></div>`).join('')}</div><p class="small">${L('This is a play record, not a medical test. Questions get harder after good days, so a dip can be normal. If you see a real change in daily life, tell a doctor.', `这只是游戏记录，不是医学检查。${P.ta}答得好，题目会变难，所以偶尔下降很正常。如果日常生活有明显变化，请告诉医生。`)}</p></section>` : ''}
   ${moods.length ? `<section><h2>${L('Mood after playing', '玩完的心情')}</h2><div class="moodrow">${moods.map(x => `<span>${mood([1, 2, 3].includes(x.mood) ? x.mood : 2)}<small>${new Date(x.start).getDate()}/${new Date(x.start).getMonth() + 1}</small></span>`).join('')}</div></section>` : ''}
-  ${talk.length ? `<section><h2>${L('Something to talk about', '可以聊的话题')}</h2><ul class="talk">${talk.map(i => `<li><span>${esc(T(i.q))}</span><b>${esc(T(i.text))}</b></li>`).join('')}</ul></section>` : ''}
+  ${talk.length ? `<section><h2>${L('Something to talk about', '可以聊的话题')}</h2><ul class="talk">${talk.map(i => `<li><span>${esc(T(i.q))}</span><b>${pics(esc(T(i.text)))}</b></li>`).join('')}</ul></section>` : ''}
   ${last ? `<section class="rep"><h2>${L('Weekly report', '每周报告')}</h2><p>${L('Send it to brothers, sisters or the doctor.', '可以发给兄弟姐妹，或者给医生看。')}</p><pre id="rep">${esc(repText())}</pre><button class="main" id="share">${icon('share')} ${native ? L('Send', '发送') : L('Copy', '复制')}</button></section>` : ''}${pMonths()}`;
 }
 const half = () => months(S.sessions(), S.list('tasks'), d => S.get('done/' + d), new Date());
@@ -183,8 +184,8 @@ function pGames() {
   const s = S.settings();
   return `<h1>${L('All the games', '所有游戏')}</h1><p class="intro">${L('Try any of them yourself; it is not recorded. Switch off one that upsets or bores.', '每个都可以自己试玩，不会留下记录。会让人不高兴或觉得闷的，就关掉。')}</p>
   <div class="seg" role="group" aria-label="${L('Level', '难度')}">${[[1, L('Easy', '简单')], [2, L('Medium', '中等')], [3, L('Hard', '难')]].map(([v, t]) => `<button data-lv="${v}" aria-pressed="${level === v}">${t}</button>`).join('')}</div>
-  <ul class="games">${Object.entries(GAMES).map(([g, x]) => `<li class="${s.off.includes(g) ? 'offed' : ''}"><span class="pic">${x.pic}</span><div><b>${T(x.name)}</b><small>${T(SKILLS[x.skill]) || L('No right or wrong', '没有对错')}</small></div><button class="second" data-try="${g}">${L('Try', '试玩')}</button><label class="sw"><input type="checkbox" id="on-${g}" ${s.off.includes(g) ? '' : 'checked'} aria-label="${L('Use', '使用')} ${T(x.name)}"></label></li>`).join('')}</ul>
-  <h2>${L('The outings', '喝茶时的小旅程')}</h2><p>${L('Each sitting is one of these. The player is the main character, and a different one comes up each time.', '每次喝茶是其中一个。玩的人就是主角，每次换一个。')}</p><ul class="trips">${Object.values(TRIPS).map(t => `<li><span class="pic">${t.pic}</span>${T(t.name)}</li>`).join('')}</ul>
+  <ul class="games">${Object.entries(GAMES).map(([g, x]) => `<li class="${s.off.includes(g) ? 'offed' : ''}"><span class="pic">${pics(x.pic)}</span><div><b>${T(x.name)}</b><small>${T(SKILLS[x.skill]) || L('No right or wrong', '没有对错')}</small></div><button class="second" data-try="${g}">${L('Try', '试玩')}</button><label class="sw"><input type="checkbox" id="on-${g}" ${s.off.includes(g) ? '' : 'checked'} aria-label="${L('Use', '使用')} ${T(x.name)}"></label></li>`).join('')}</ul>
+  <h2>${L('The outings', '喝茶时的小旅程')}</h2><p>${L('Each sitting is one of these. The player is the main character, and a different one comes up each time.', '每次喝茶是其中一个。玩的人就是主角，每次换一个。')}</p><ul class="trips">${Object.values(TRIPS).map(t => `<li><span class="pic">${pics(t.pic)}</span>${T(t.name)}</li>`).join('')}</ul>
   ${pVideos()}`;
 }
 function bGames() {
@@ -222,7 +223,7 @@ function bVideos() {
 function pSetup() {
   const s = S.settings();
   return `<h1>${L('Set up', '设置')}</h1><section><h2>${L('About the player', '关于玩的人')}</h2><div class="grid">${field('dzh', L('Name in Chinese', '中文称呼'), s.call.zh)}${field('den', L('Name in English', '英文称呼'), s.call.en)}${field('dph', L(`${P.His} phone number`, `${P.ta}的电话`), s.phone, 'type="tel"')}${select('lng', L(`${P.His} language`, `${P.ta}用的语言`), s.lang, [['zh', '中文'], ['en', 'English']])}</div>
-  <div class="row"><a class="second" href="#start">${L('Change who plays, hobbies or work', '更改玩的人、爱好或工作')}</a><span>${[...s.loves.map(k => LOVES[k]), WORK[s.work]].filter(Boolean).map(([p, t]) => `${p} ${esc(T(t))}`).join(' · ')}</span></div>
+  <div class="row"><a class="second" href="#start">${L('Change who plays, hobbies or work', '更改玩的人、爱好或工作')}</a><span>${[...s.loves.map(k => LOVES[k]), WORK[s.work]].filter(Boolean).map(([p, t]) => `${pics(p)} ${esc(T(t))}`).join(' · ')}</span></div>
   </section><section><h2>${L('Calls that always work on the game side', '游戏画面里，随时可以打的电话')}</h2><div class="grid">${field('cn', L('Who to call first', '第一个打给谁'), s.callName)}${field('cp', L('Their number', '电话号码'), s.callPhone, 'type="tel"')}${field('em', L('Emergency number in your country', '你们国家的紧急电话'), s.emergency, 'type="tel" placeholder="999 / 995 / 112 / 120"')}</div>
   </section><section><h2>${L('Tea time', '喝茶时间')}</h2><div class="grid">${select('len', L('How long', '长度'), s.length, [[4, L('Short: 4 rounds', '短：4 题')], [7, L('Normal: 7 rounds', '一般：7 题')], [10, L('Long: 10 rounds', '长：10 题')]])}${select('siz', L('Text size on the game side', '游戏画面的字体'), s.size, [[1, L('Large', '大')], [1.12, L('Larger', '更大')], [1.25, L('Largest', '最大')]])}${select('cur', L('Money', '钱币'), s.cur, [['$', '$'], ['RM', 'RM'], ['S$', 'S$'], ['¥', '¥'], ['NT$', 'NT$'], ['HK$', 'HK$'], ['£', '£']])}<label class="check" for="vo"><input id="vo" type="checkbox" ${s.voice ? 'checked' : ''}><span>${L('Read questions aloud', '把题目念出来')}</span></label><label class="check" for="so"><input id="so" type="checkbox" ${s.sound ? 'checked' : ''}><span>${L('Soft sounds', '轻柔的音效')}</span></label></div>
   ${careVoice()}${s.voice ? `<div class="row">${hearIt()}</div>` : ''}

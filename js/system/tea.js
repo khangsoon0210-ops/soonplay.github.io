@@ -7,6 +7,7 @@ import { speak, hush, wake, chime, startRing, stopRing, sfx } from './sound.js';
 import { room, cover, wear, postmark, mood, art, leaves } from './art.js';
 import { KINDS, tasksOn, stateOf, early, dueNow, postcards, freshNote } from './daily.js';
 import { voice, playVoice } from './voice.js';
+import { pics } from '../content/picture.js';
 import { WHO } from '../content/who.js';
 import { RELATIONS } from '../content/memory.js';
 import { buildSession, easyOne, TRIPS, PLACES, tripsFor, nextTrip } from '../content/index.js';
@@ -99,7 +100,7 @@ function callPage() {
 }
 
 // ---- postcards: one for every journey finished ----
-const card = c => `<span class="cover">${cover(c.trip, S.settings().who)}${postmark(new Date(c.at))}</span><span class="cap"><b>${esc(T(TRIPS[c.trip].name))}</b>${c.text ? `<span>${esc(T(c.text))}</span>` : ''}</span>`;
+const card = c => `<span class="cover">${cover(c.trip, S.settings().who)}${postmark(new Date(c.at))}</span><span class="cap"><b>${esc(T(TRIPS[c.trip].name))}</b>${c.text ? `<span>${pics(esc(T(c.text)))}</span>` : ''}</span>`;
 function album() {
   const cs = postcards(S.sessions()), got = new Set(cs.map(c => c.trip)), rest = tripsFor(S.settings()).filter(k => !got.has(k));
   const ns = S.list('notes').filter(n => n.text || n.photo).sort((a, b) => b.at - a.at).slice(0, 12);
