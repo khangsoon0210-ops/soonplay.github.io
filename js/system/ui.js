@@ -16,6 +16,9 @@ const P = {
 export const icon = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[k]}"/></svg>`;
 export const telHref = n => 'tel:' + String(n).replace(/[^\d+*#]/g, '');
 
+// A new screen settles in gently. Only for a real change of screen: redraws in place must not move under a finger.
+export function enter(el) { el.removeAttribute('data-enter'); void el.offsetWidth; el.dataset.enter = '1'; clearTimeout(enter.t); enter.t = setTimeout(() => el.removeAttribute('data-enter'), 700); }
+
 // The teacup: tea rises with each answer (level 0..1).
 export const cup = (level = 0, steam = false) => {
   const y = 176 - level * 92;

@@ -1,6 +1,6 @@
 // The family's side: did they play, how did it go, reminders, family facts, and the games themselves.
 // P holds the right words for this person: he/she/they/you, 他/她/TA/你.
-import { $, $$, esc, L, T, lang, setLang, icon, telHref, face } from './ui.js';
+import { $, $$, esc, L, T, lang, setLang, icon, telHref, face, enter } from './ui.js';
 import * as S from './store.js';
 import * as N from './nudge.js';
 import { GAMES, SKILLS, TRIPS, SCORED, tryOne } from '../content/index.js';
@@ -32,7 +32,7 @@ const cap = x => x[0].toUpperCase() + x.slice(1), me = () => S.settings().who ==
 const typing = () => host.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
 
 export function mountFamily(el, t) {
-  host = el; host.className = 'fam-side'; tab = TABS.some(x => x[0] === t) ? t : 'today'; stopTry = null; draw(); scrollTo(0, 0);
+  host = el; host.className = 'fam-side'; tab = TABS.some(x => x[0] === t) ? t : 'today'; stopTry = null; draw(); scrollTo(0, 0); enter(host);
   const again = () => { if (typing()) dirty = true; else draw(); }; off = S.onChange(again); offPhone = onPhone(again); host.onfocusout = () => setTimeout(() => { if (dirty && !typing()) { dirty = false; draw(); } }, 50);
   timer = setInterval(() => { if (tab === 'today' && !typing()) draw(); }, 30000);
   return () => { off(); offPhone(); clearInterval(timer); stopTry?.(); hush(); };

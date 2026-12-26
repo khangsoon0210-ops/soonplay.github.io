@@ -33,6 +33,8 @@ Short daily thinking games for an older person, and a family page that shows whe
 
 **Pictures** (`js/content/pics.js`): write an emoji in the content and `picture.js` shows our drawing of it, the same on every phone. Rarer ones come from Fluent Emoji (MIT, `pics-more.js`); draw one in `pics.js` to replace it. A test fails if an emoji has no drawing.
 
+**Movement**: `enter()` in `ui.js` lets a new screen settle in; redraws in place never move. The teacup on the "you did it" panel fills a little each round. Everything stops when the phone is set to reduce motion.
+
 ## Run and test
 
     npm start    # http://localhost:8080

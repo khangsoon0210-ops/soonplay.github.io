@@ -8,15 +8,16 @@ const tx = s => pics(esc(s)); // text that people read; labels for screen reader
 
 const YES = () => { const a = [L("That's it.", '对了。'), L('Yes, well spotted.', '看得真准。'), L('Exactly.', '没错。'), L('Very good.', '很好。')]; return a[Math.floor(Math.random() * a.length)]; };
 export function play(host, rounds, { onItem, onEnd, onQuit, bare, walker = '' }) {
-  let dead = false, clean = () => {};
+  let dead = false, clean = () => {}, filled = 0, now = 0; // the cup fills a little with every round
   const quit = () => { dead = true; clean(); hush(); };
   const read = r => [r.lead && T(r.lead), r.big && T(r.big), T(r.ask)].filter(Boolean).join(' ');
   const frame = (i, r) => {
     const aloud = voiceState() === 'missing' ? '' : `<button class="pill" id="again">${icon('sound')}<span>${L('Read it to me', '念给我听')}</span></button>`; // no button that does nothing
     host.innerHTML = `${bare ? '' : `<div class="hd"><header class="bar"><button class="pill" id="quit">${icon('close')}<span>${L('Stop here', '先到这里')}</span></button>${aloud}</header>
-      ${rounds.length > 1 ? `<div class="track" role="img" aria-label="${L(`${i + 1} of ${rounds.length}`, `第 ${i + 1} 题，共 ${rounds.length} 题`)}">${rounds.map((_, j) => `<i class="${j < i ? 'full' : j === i ? 'now' : ''}"></i>`).join('')}<span class="walker" style="left:${i / (rounds.length - 1) * 100}%">${walker}</span></div>` : ''}</div>`}
+      ${rounds.length > 1 ? `<div class="track" role="img" aria-label="${L(`${i + 1} of ${rounds.length}`, `第 ${i + 1} 题，共 ${rounds.length} 题`)}">${rounds.map((_, j) => `<i class="${j < i ? 'full' : j === i ? 'now' : ''}"></i>`).join('')}<span class="walker" style="left:${Math.max(0, i - 1) / (rounds.length - 1) * 100}%">${walker}</span></div>` : ''}</div>`}
       <section class="round k-${r.kind}">${bare ? `<div class="say">${aloud}</div>` : ''}
       ${r.lead && !bare ? `<p class="scene">${tx(T(r.lead))}</p>` : ''}<div id="stage"></div><div id="work" aria-live="polite"></div></section>`;
+    if ($('.walker', host)) requestAnimationFrame(() => requestAnimationFrame(() => { const x = $('.walker', host); if (x) x.style.left = `${i / (rounds.length - 1) * 100}%`; }));
     if (!bare) $('#quit').onclick = () => { quit(); onQuit(); };
     if ($('#again')) $('#again').onclick = () => speak(read(r), true); scrollTo(0, 0);
   };
@@ -28,10 +29,10 @@ export function play(host, rounds, { onItem, onEnd, onQuit, bare, walker = '' })
   const helper = (w, r) => { let used = false; const say = t => { used = true; $('#help', w).hidden = false; $('#help', w).textContent = t; speak(t); }; return { say, used: () => used }; };
   const grade = (miss, used, many = 2) => miss > many ? 'together' : miss || used ? 'hint' : 'first';
   // the calm "you did it" panel; resolves on Next
-  const finish = (el, r, res, label) => new Promise(ok => {
+  const finish = (el, r, res, label, whole = true) => new Promise(ok => {
     const yes = res === 'skip' ? L('No problem.', '没关系。') : res === 'together' ? L('We did it together.', '我们一起做到了。') : r.kind === 'opinion' ? '' : YES(), txt = res === 'skip' ? '' : T(r.done).replace(/^(Yes, |对，)/, '').replace(/^./, c => c.toUpperCase());
-    el.innerHTML = `<div class="done">${res === 'skip' ? '' : `<span class="tick">${icon('check')}</span>`}<p><b>${esc(yes)}</b> ${tx(txt)}</p><button class="main" id="next">${label || L('Next', '下一个')} ${icon('next')}</button></div>`;
-    if (['first', 'hint', 'together', 'shared', 'moved'].includes(res)) sfx('good'); speak(`${yes} ${txt}`); $('#next').onclick = () => ok(); $('#next').focus({ preventScroll: true }); $('#next').scrollIntoView({ block: 'nearest' });
+    el.innerHTML = `<div class="done"><div class="cupbox">${bare || !whole ? '' : cup(filled, now === rounds.length - 1)}${res === 'skip' ? '' : `<span class="tick">${icon('check')}</span>`}</div><p><b>${esc(yes)}</b> ${tx(txt)}</p><button class="main" id="next">${label || L('Next', '下一个')} ${icon('next')}</button></div>`;
+    if (['first', 'hint', 'together', 'shared', 'moved'].includes(res)) sfx('good'); if (whole) { filled = (now + 1) / rounds.length; const y = 176 - filled * 92; requestAnimationFrame(() => requestAnimationFrame(() => $$('.cupbox .tea', el).forEach(t => t.setAttribute('y', y)))); } speak(`${yes} ${txt}`); $('#next').onclick = () => ok(); $('#next').focus({ preventScroll: true }); $('#next').scrollIntoView({ block: 'nearest' });
   });
   const foot = bare ? `<div class="foot"><button class="second" id="hint">${icon('bulb')} ${L('Give me a hint', '给我一点提示')}</button></div>` : `<div class="foot"><button class="second" id="hint">${icon('bulb')} ${L('Give me a hint', '给我一点提示')}</button><button class="ghost" id="skip">${L('Skip this one', '跳过这题')}</button></div>`;
 
@@ -44,8 +45,10 @@ export function play(host, rounds, { onItem, onEnd, onQuit, bare, walker = '' })
     if (!free) { $('#hint', el).onclick = () => help(T(r.hint)); if (!bare) $('#skip', el).onclick = () => ok({ r: 'skip' }); }
     $$('.opts button', el).forEach(b => b.onclick = () => {
       const o = r.options[b.dataset.i];
-      if (free) return ok({ r: 'shared', text: o.t });
-      if (o.ok) return ok({ r: miss >= 2 ? 'together' : miss || helped ? 'hint' : 'first' });
+      if (el.dataset.chosen) return; // the tapped answer shows for a moment before the next panel
+      const take = a => { el.dataset.chosen = '1'; b.classList.add('right'); setTimeout(() => { el.removeAttribute('data-chosen'); ok(a); }, 450); };
+      if (free) return take({ r: 'shared', text: o.t });
+      if (o.ok) return take({ r: miss >= 2 ? 'together' : miss || helped ? 'hint' : 'first' });
       b.disabled = true; miss++;
       if (miss === 1) help(`${L('Take your time.', '慢慢来。')} ${T(r.hint)}`);
       else { $$('.opts button', el)[r.options.findIndex(x => x.ok)].classList.add('glow'); help(L("Let's do this one together. Tap the glowing one.", '我们一起来，按发亮的那个。')); }
@@ -195,13 +198,13 @@ export function play(host, rounds, { onItem, onEnd, onQuit, bare, walker = '' })
       veil.hidden = !!q.keep; speak(T(q.ask)); const t = Date.now();
       const replay = async () => { const b = $$('button', w); b.forEach(x => x.inert = true); s.scrollIntoView({ block: 'nearest' }); await run(q.from, Math.min(q.to || q.t, q.t)); if (vid) vid.currentTime = q.t; if (dead) return; veil.hidden = !!q.keep; b.forEach(x => x.inert = false); };
       const a = await choose(w, q, replay); if (dead) return; veil.hidden = true; pos = q.t; if (!vid) film.innerHTML = r.draw(pos);
-      emit(a, Date.now() - t); await finish(w, q, a.r, i < r.stops.length - 1 ? L('Keep watching', '继续看') : null); if (dead) return;
+      emit(a, Date.now() - t); await finish(w, q, a.r, i < r.stops.length - 1 ? L('Keep watching', '继续看') : now === rounds.length - 1 ? L('Finish', '完成') : null, i === r.stops.length - 1); if (dead) return;
     }
   }
 
   (async () => {
     for (const [i, r] of rounds.entries()) {
-      if (dead) return; frame(i, r); const t = Date.now(), emit = (a, ms) => onItem({ g: r.g, id: r.id, r: a.r, lv: r.level, ms: Math.min(ms, 180000), ...(a.text ? { q: r.ask, text: a.text } : {}) });
+      if (dead) return; now = i; frame(i, r); const t = Date.now(), emit = (a, ms) => onItem({ g: r.g, id: r.id, r: a.r, lv: r.level, ms: Math.min(ms, 180000), ...(a.text ? { q: r.ask, text: a.text } : {}) });
       const s = $('#stage'), w = $('#work');
       if (r.kind === 'watch') await watch(r, s, w, emit);
       else { const a = await kinds[r.kind](r, s, w); if (dead) return; emit(a, Date.now() - t); if (!a.silent) await finish(w, r, a.r, i === rounds.length - 1 ? L('Finish', '完成') : null); }

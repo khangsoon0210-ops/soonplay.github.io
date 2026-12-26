@@ -1,5 +1,5 @@
 // First time only: who will play, what we call them, what they love, what they used to do.
-import { $, $$, esc, L, T, icon, lang, setLang, face } from './ui.js';
+import { $, $$, esc, L, T, icon, lang, setLang, face, enter } from './ui.js';
 import * as S from './store.js';
 import { room } from './art.js';
 import { canLink } from './link.js';
@@ -28,11 +28,12 @@ export function mountSetup(host, done) {
       <div class="sheet"><h1>${L('Tea time', '喝茶时间')}</h1><p class="lead">${L('A few gentle games with your tea, and family close by.', '喝杯茶，玩几个小游戏，家人就在身边。')}</p><button class="main huge" id="hello">${L('Get started', '开始')} ${icon('next')}</button>${feedbackButton()}</div></div>`;
     scrollTo(0, 0); $('#lang').onclick = () => { setLang(lang() === 'zh' ? 'en' : 'zh'); draw(); }; $('#hello').onclick = () => { hello = false; draw(); }; bindFeedback();
   }
+  let seen = -1; // the step on screen: a tap on a tile redraws it without moving
   function draw() {
     if (hello) return welcome();
     const [h, p, body] = Q[step](), last = step === Q.length - 1;
     host.className = 'tea-side'; host.innerHTML = `<div class="setup"><div class="hd"><header class="bar">${step ? `<button class="ghost" id="back">${icon('undo')}<span>${L('Back', '上一步')}</span></button>` : '<span></span>'}<span class="prog" role="img" aria-label="${L(`Step ${step + 1} of ${Q.length}`, `第 ${step + 1} 步，共 ${Q.length} 步`)}">${Q.map((_, i) => `<i class="${i <= step ? 'on' : ''}"></i>`).join('')}</span><button class="ghost" id="lang">${L('中文', 'English')}</button></header>
-      <h1>${esc(h)}</h1><p>${esc(p)}</p></div><div class="bd">${body}${last ? feedbackButton() : ''}</div>${last || step === 0 ? '' : `<div class="dock"><button class="main huge" id="ok">${step === 4 ? L('Agree and go on', '同意，继续') : step > 1 && !(step === 2 ? a.loves.length : a.work) ? L('Skip', '跳过') : L('Next', '下一步')}</button></div>`}</div>`; scrollTo(0, 0);
+      <h1>${esc(h)}</h1><p>${esc(p)}</p></div><div class="bd">${body}${last ? feedbackButton() : ''}</div>${last || step === 0 ? '' : `<div class="dock"><button class="main huge" id="ok">${step === 4 ? L('Agree and go on', '同意，继续') : step > 1 && !(step === 2 ? a.loves.length : a.work) ? L('Skip', '跳过') : L('Next', '下一步')}</button></div>`}</div>`; scrollTo(0, 0); if (seen !== step) { seen = step; enter(host); }
     $('#lang').onclick = () => { keep(); setLang(lang() === 'zh' ? 'en' : 'zh'); draw(); }; if ($('#back')) $('#back').onclick = () => { keep(); step--; draw(); }; if ($('#ok')) $('#ok').onclick = () => { keep(); step++; if (step === Q.length - 1) save(); draw(); };
     $$('[data-v]').forEach(b => b.onclick = () => { if (a.who !== b.dataset.v) { a.call = null; a.agree = false; } a.who = b.dataset.v; step = 1; draw(); });
     $$('[data-m]').forEach(b => b.onclick = () => { const k = b.dataset.m, y = scrollY; a.loves = a.loves.includes(k) ? a.loves.filter(x => x !== k) : [...a.loves, k]; draw(); scrollTo(0, y); });

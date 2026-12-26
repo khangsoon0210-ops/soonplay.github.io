@@ -1,5 +1,5 @@
 // The player's side. It never says "test", "score" or "Alzheimer's". One big button; family is one tap away.
-import { $, $$, esc, L, T, lang, setLang, icon, cup, telHref, face } from './ui.js';
+import { $, $$, esc, L, T, lang, setLang, icon, cup, telHref, face, enter } from './ui.js';
 import * as S from './store.js';
 import * as N from './nudge.js';
 import { play } from './player.js';
@@ -24,12 +24,12 @@ const calls = () => { const s = S.settings(); return s.callPhone ? callLink(s.ca
 const tripNow = () => { const s = S.settings(), ks = tripsFor(s); return ks.includes(chosen) ? chosen : nextTrip(s, S.sessions()); };
 
 export function mountTea(el) {
-  host = el; view = 'home'; host.className = 'tea-side'; host.style.zoom = S.settings().size || 1; draw(); off = S.onChange(() => { if (!playing) draw(); nudges(); });
+  host = el; view = 'home'; host.className = 'tea-side'; host.style.zoom = S.settings().size || 1; draw(); enter(host); off = S.onChange(() => { if (!playing) draw(); nudges(); });
   timer = setInterval(() => { nudges(); if (!playing && view !== 'end') draw(); }, 5000); nudges(); mark(); document.addEventListener('visibilitychange', mark);
   return () => { off(); clearInterval(timer); document.removeEventListener('visibilitychange', mark); playing?.(); playing = null; host.style.zoom = ''; wear(host); stopRing(); hush(); shown = ''; $('#over')?.remove(); };
 }
 function mark() { if (document.visibilityState === 'visible') nudges(); if (document.visibilityState === 'visible' && Date.now() - openedAt > 60000) { openedAt = Date.now(); S.put('app/presence', { openedAt }); } }
-const show = v => { view = v; host.dataset.key = ''; hush(); draw(); scrollTo(0, 0); };
+const show = v => { view = v; host.dataset.key = ''; hush(); draw(); scrollTo(0, 0); enter(host); };
 
 // Redraws only when something on this screen really changed, so nothing jumps under a finger.
 function draw() {
