@@ -1,13 +1,13 @@
 // Agreement to the privacy policy (privacy.html). Asked in set-up before anything is saved, and again when the policy changes.
 import { $, L, lang, icon } from './ui.js';
 import * as S from './store.js';
-export const POLICY = 1; // raise this when the meaning of privacy.html changes
+export const POLICY = 2; // raise this when the meaning of privacy.html changes
 export const agreed = () => S.settings().consent?.v === POLICY;
 export const consent = who => ({ v: POLICY, at: Date.now(), by: who === 'me' ? 'self' : 'family' });
 
 const POINTS = () => [
   ['check', L('The app keeps play records, mood, medicine ticks and the family details you add. Some of this is health information.', '应用会存游戏记录、心情、吃药打勾，还有你填的家人资料。其中有些是健康资料。')],
-  ['save', L('It stays on this phone. Only if you link phones is an encrypted copy kept online.', '资料放在这台手机里。只有你连接手机时，才会把加密的资料放到网上。')],
+  ['save', L('It stays on this phone. Something goes online only if you link phones (encrypted) or play with another person.', '资料放在这台手机里。只有连接手机（会加密），或者跟真人下棋，才会有东西放到网上。')],
   ['people', L('The family can see how play is going.', '家人看得到玩得怎么样。')],
   ['close', L('No advertising, and nothing is sold. You can delete everything at any time.', '没有广告，不卖资料，随时可以全部删除。')],
 ];

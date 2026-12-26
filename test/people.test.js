@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { existsSync } from 'node:fs';
 import * as chess from '../js/boards/chess.js'; import { fen, fromUci } from '../js/system/stockfish.js';
-import { NAMES, FACES, WORDS, EMOJI, RISKY } from '../js/content/people.js'; import { known } from '../js/content/picture.js';
+import { NAMES, FACES, WORDS, EMOJI, RISKY } from '../js/content/people.js'; import { known, arrived } from '../js/content/picture.js'; await arrived;
 test('Stockfish is told the position in its own words, and its answer is understood', () => {
   assert.equal(fen(chess.start()), 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
   const s = chess.play(chess.start(), fromUci('e2e4')); assert.equal(fen(s), 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1');

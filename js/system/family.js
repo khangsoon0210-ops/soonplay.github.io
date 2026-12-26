@@ -134,7 +134,7 @@ function bTasks() {
   $$('[data-add]').forEach(b => b.onclick = () => { const id = S.newId(), k = b.dataset.add; S.put('tasks/' + id, { kind: k, name: '', time: { med: '08:00', meal: '12:00', water: '15:00', walk: '17:00' }[k] || '10:00', days: [], date: '', made: Date.now() }); document.getElementById('tn-' + id)?.focus(); });
   const set = (i, x) => { const { id, ...cur } = S.list('tasks').find(t => t.id === i) || {}; if (id) S.put('tasks/' + i, { ...cur, ...x }); };
   for (const t of S.list('tasks')) { on('tn-' + t.id, v => set(t.id, { name: v })); on('tt-' + t.id, v => set(t.id, { time: v })); on('td-' + t.id, v => set(t.id, { date: v })); const d = document.getElementById('tr-' + t.id); if (d) d.onclick = () => { if (d.dataset.sure) S.del('tasks/' + t.id); else { d.dataset.sure = 1; d.textContent = L('Tap again to remove', '再按一次就删除'); } }; }
-  $$('[data-wd]').forEach(b => b.onclick = () => { const [i, w] = b.dataset.wd.split(':'), t = S.list('tasks').find(x => x.id === i), all = [0, 1, 2, 3, 4, 5, 6], cur = t.days?.length ? t.days : all, nx = cur.includes(+w) ? cur.filter(x => x !== +w) : [...cur, +w].sort(); if (nx.length) set(i, { date: '', days: nx.length === 7 ? [] : nx }); });
+  $$('[data-wd]').forEach(b => b.onclick = () => { const [i, w] = b.dataset.wd.split(':'), t = S.list('tasks').find(x => x.id === i), all = [0, 1, 2, 3, 4, 5, 6]; if (!t) return; const cur = t.days?.length ? t.days : all, nx = cur.includes(+w) ? cur.filter(x => x !== +w) : [...cur, +w].sort(); if (nx.length) set(i, { date: '', days: nx.length === 7 ? [] : nx }); });
 }
 function pRemind() {
   const s = S.settings(), safe = s.callPhone && s.emergency;
@@ -247,7 +247,7 @@ function bSetup() {
   const guard = x => { const s = { ...S.settings(), ...x }; save({ ...x, ...(s.maxStep === 5 && !(s.callPhone && s.emergency) ? { maxStep: 4 } : {}) }); };
   on('cp', v => guard({ callPhone: v })); on('em', v => guard({ emergency: v })); on('len', v => save({ length: +v })); on('cur', v => save({ cur: v })); on('siz', v => save({ size: +v })); on('online', v => save({ online: v })); on('vo', v => save({ voice: v })); on('so', v => save({ sound: v }));
   on('pin', v => { if (v && !/^\d{4}$/.test(v)) { $('#pinm').textContent = L('Please use exactly 4 digits.', '请输入刚好四个数字。'); return; } if (v) unlock(); save({ pin: v }); });
-  if ($('#wipe')) $('#wipe').onclick = async e => { const b = e.currentTarget; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = L('Really delete all of it? Tap again', '真的全部删除？再按一次'); return; } b.disabled = true; await forget(); await S.erase(); location.hash = 'start'; };
+  if ($('#wipe')) $('#wipe').onclick = async e => { const b = e.currentTarget; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = L('Really delete all of it? Tap again', '真的全部删除？再按一次'); return; } b.disabled = true; await Promise.race([forget(), new Promise(r => setTimeout(r, 6000))]); await S.erase(); location.hash = 'start'; };
   if ($('#bk')) $('#bk').onclick = () => saveFile(`tea-time-${N.dayKey(new Date())}.json`, S.backup());
   $('#rs').onchange = async e => { const f = e.target.files[0]; if (!f) return; let m; try { const n = S.restore(await f.text()); m = L(`Loaded ${n} items.`, `读取了 ${n} 项。`); } catch { m = L('This is not a Tea time backup.', '这不是喝茶时间的备份文件。'); } $('#bkm').textContent = m; };
 }

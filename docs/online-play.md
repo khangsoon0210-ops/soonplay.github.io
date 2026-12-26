@@ -5,7 +5,7 @@ Built and tested, but **switched off until the online service exists**. Until th
 ## Switch it on
 
 1. Follow part 1 and part 2 of [linking.md](linking.md): one free Firebase project serves both features. If you did that before, paste the new `firebase/database.rules.json` into the **Rules** tab again and press **Publish**.
-2. Update `privacy.html` in all three languages and raise `POLICY` in `js/system/privacy.js`. It must say that playing with a person sends the player card, the moves and the messages to Google Firebase, and who may see them.
+2. Fill in the three marked places in `privacy.html` (name, e-mail, server location) in all three languages. Version 2 already explains playing with a person. Have someone who knows the law look at it before release.
 3. Before strangers can meet, someone must read the reports: Firebase console, Realtime Database, `play/reports`. Google Play also asks for this in any app where strangers talk.
 
 ## Who can play with whom

@@ -10,7 +10,7 @@ export function fen(s) {
 }
 export const fromUci = t => at(t) | at(t.slice(2)) << 7 | Math.max(0, ' pnbrqk'.indexOf(t[4] || ' ')) << 14;
 
-let engine = null, hear = () => {};
+let engine = null, hear = () => {}, line = Promise.resolve(), rest;
 const say = t => engine.postMessage(t);
 const until = (word, ms) => new Promise((ok, no) => { const late = setTimeout(() => no(new Error('late')), ms); hear = (line, err) => { if (err) { clearTimeout(late); no(err); } else if (line.startsWith(word)) { clearTimeout(late); ok(line); } }; });
 async function start() {
@@ -20,7 +20,9 @@ async function start() {
   ok = until('readyok', 10000); say('isready'); await ok;
 }
 // Resolves to a move, or to null when Stockfish is not to be had right now.
-export async function stockfish(s, ms = 700) {
+// Questions wait for each other: an answer to an old position must never be taken for a new one.
+export function stockfish(s, ms = 700) { clearTimeout(rest); const a = line.then(() => question(s, ms)); line = a.then(() => { clearTimeout(rest); rest = setTimeout(() => { engine?.terminate(); engine = null; }, 180000); }); return a; }
+async function question(s, ms) {
   try { if (!engine) await start(); const ok = until('bestmove', ms + 9000); say(`position fen ${fen(s)}`); say(`go movetime ${ms}`); const t = (await ok).split(' ')[1]; return t && t !== '(none)' ? fromUci(t) : null; }
   catch { engine?.terminate(); engine = null; return null; }
 }

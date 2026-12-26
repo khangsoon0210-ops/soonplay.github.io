@@ -16,8 +16,16 @@ const P = {
 export const icon = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[k]}"/></svg>`;
 export const telHref = n => 'tel:' + String(n).replace(/[^\d+*#]/g, '');
 
+// Shaky hands tap twice. When the first tap brings a new screen, the second must not press whatever is there now.
+let changed = 0, tapped = { t: -1e4, x: 0, y: 0 };
+export const fresh = () => { changed = performance.now(); };
+self.document?.addEventListener('click', e => {
+  const t = performance.now(), again = t - tapped.t < 380 && changed >= tapped.t && Math.hypot(e.clientX - tapped.x, e.clientY - tapped.y) < 44 && (e.clientX || e.clientY);
+  if (again) { e.preventDefault(); e.stopImmediatePropagation(); } else tapped = { t, x: e.clientX, y: e.clientY };
+}, true);
+
 // A new screen settles in gently. Only for a real change of screen: redraws in place must not move under a finger.
-export function enter(el) { el.removeAttribute('data-enter'); void el.offsetWidth; el.dataset.enter = '1'; clearTimeout(enter.t); enter.t = setTimeout(() => el.removeAttribute('data-enter'), 700); }
+export function enter(el) { fresh(); el.removeAttribute('data-enter'); void el.offsetWidth; el.dataset.enter = '1'; clearTimeout(enter.t); enter.t = setTimeout(() => el.removeAttribute('data-enter'), 700); }
 
 // The teacup: tea rises with each answer (level 0..1).
 export const cup = (level = 0, steam = false) => {

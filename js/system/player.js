@@ -1,5 +1,5 @@
 // Draws one sitting, round by round. Rules: never say "wrong", always offer help, people move on when they are ready.
-import { $, $$, esc, L, T, icon, cup } from './ui.js';
+import { $, $$, esc, L, T, icon, cup, fresh } from './ui.js';
 import { speak, voiceState, hush, sfx, playTune, stopTune, drum } from './sound.js';
 import { videoUrl, safeSrc } from './store.js';
 import { pics } from '../content/picture.js';
@@ -30,6 +30,7 @@ export function play(host, rounds, { onItem, onEnd, onQuit, bare, walker = '' })
   const grade = (miss, used, many = 2) => miss > many ? 'together' : miss || used ? 'hint' : 'first';
   // the calm "you did it" panel; resolves on Next
   const finish = (el, r, res, label, whole = true) => new Promise(ok => {
+    fresh();
     const yes = res === 'skip' ? L('No problem.', '没关系。') : res === 'together' ? L('We did it together.', '我们一起做到了。') : r.kind === 'opinion' ? '' : YES(), txt = res === 'skip' ? '' : T(r.done).replace(/^(Yes, |对，)/, '').replace(/^./, c => c.toUpperCase());
     el.innerHTML = `<div class="done"><div class="cupbox">${bare || !whole ? '' : cup(filled, now === rounds.length - 1)}${res === 'skip' ? '' : `<span class="tick">${icon('check')}</span>`}</div><p><b>${esc(yes)}</b> ${tx(txt)}</p><button class="main" id="next">${label || L('Next', '下一个')} ${icon('next')}</button></div>`;
     if (['first', 'hint', 'together', 'shared', 'moved'].includes(res)) sfx('good'); if (whole) { filled = (now + 1) / rounds.length; const y = 176 - filled * 92; requestAnimationFrame(() => requestAnimationFrame(() => $$('.cupbox .tea', el).forEach(t => t.setAttribute('y', y)))); } speak(`${yes} ${txt}`); $('#next').onclick = () => ok(); $('#next').focus({ preventScroll: true }); $('#next').scrollIntoView({ block: 'nearest' });
@@ -134,7 +135,7 @@ export function play(host, rounds, { onItem, onEnd, onQuit, bare, walker = '' })
       const put = r.bins.map(() => []), draw = () => {
         const x = r.items[n]; w.innerHTML = `<h2>${tx(T(r.ask))}</h2><p class="hint" id="help" hidden></p><div class="hand"><span class="pic">${pics(x.pic)}</span><b>${tx(T(x.t))}</b></div><div class="bins">${r.bins.map((b, i) => `<button data-b="${i}"><span class="pic">${pics(b.pic)}</span><span>${tx(T(b.t))}</span><small>${put[i].map(y => pics(y.pic)).join('')}&nbsp;</small></button>`).join('')}</div>${foot}`;
         const h = helper(w, r); $('#hint', w).onclick = () => { helped = true; h.say(T(r.hint)); }; if (!bare) $('#skip', w).onclick = () => ok({ r: 'skip' });
-        $$('.bins button', w).forEach(b => b.onclick = () => { if (+b.dataset.b === x.bin) { put[x.bin].push(x); if (++n === r.items.length) return ok({ r: grade(miss, helped) }); draw(); speak(T(r.items[n].t)); } else { miss++; b.classList.add('fade'); h.say(L('Maybe the other place?', '会不会是另一边？')); $(`[data-b="${x.bin}"]`, w).classList.add('glow'); } });
+        $$('.bins button', w).forEach(b => b.onclick = () => { if (!b.isConnected || n >= r.items.length) return; if (+b.dataset.b === x.bin) { put[x.bin].push(x); if (++n === r.items.length) return ok({ r: grade(miss, helped) }); draw(); speak(T(r.items[n].t)); } else { miss++; b.classList.add('fade'); h.say(L('Maybe the other place?', '会不会是另一边？')); $(`[data-b="${x.bin}"]`, w).classList.add('glow'); } });
       }; let helped = false; draw(); speak(`${read(r)} ${T(r.items[0].t)}`);
     }),
     // tap in order
@@ -204,7 +205,7 @@ export function play(host, rounds, { onItem, onEnd, onQuit, bare, walker = '' })
 
   (async () => {
     for (const [i, r] of rounds.entries()) {
-      if (dead) return; now = i; frame(i, r); const t = Date.now(), emit = (a, ms) => onItem({ g: r.g, id: r.id, r: a.r, lv: r.level, ms: Math.min(ms, 180000), ...(a.text ? { q: r.ask, text: a.text } : {}) });
+      if (dead) return; now = i; frame(i, r); fresh(); const t = Date.now(), emit = (a, ms) => onItem({ g: r.g, id: r.id, r: a.r, lv: r.level, ms: Math.min(ms, 180000), ...(a.text ? { q: r.ask, text: a.text } : {}) });
       const s = $('#stage'), w = $('#work');
       if (r.kind === 'watch') await watch(r, s, w, emit);
       else { const a = await kinds[r.kind](r, s, w); if (dead) return; emit(a, Date.now() - t); if (!a.silent) await finish(w, r, a.r, i === rounds.length - 1 ? L('Finish', '完成') : null); }

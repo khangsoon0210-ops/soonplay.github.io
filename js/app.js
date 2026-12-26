@@ -8,6 +8,7 @@ import { mountFamily } from './system/family.js';
 import { mountJoin } from './system/linkui.js';
 import { link, role, canLink, openLink } from './system/link.js';
 import { syncReminders } from './system/phone.js';
+import { arrived } from './content/picture.js';
 
 const app = $('#app'); let leave = null;
 const go = h => { if (location.hash === '#' + h) route(); else location.hash = h; };
@@ -45,4 +46,4 @@ const slow = setTimeout(() => { if ($('#boot')) $('#boot').textContent = '还在
 S.open().then(() => { clearTimeout(slow);
   // the records are there but cannot be read right now: never offer a fresh start over them
   if (S.store.error === 'lost' && !S.settings().who) { $('#boot').innerHTML = '资料暂时打不开，请关掉再打开。<br>Your records cannot be opened right now. Please close the app and open it again.'; return; }
-  document.documentElement.lang = lang() === 'zh' ? 'zh-Hans' : 'en'; openLink().catch(() => {}).then(route); S.onChange(syncReminders); syncReminders(); setInterval(syncReminders, 60000); });
+  document.documentElement.lang = lang() === 'zh' ? 'zh-Hans' : 'en'; openLink().catch(() => {}).then(() => S.settings().who && Promise.race([arrived, new Promise(r => setTimeout(r, 1500))])).then(route); S.onChange(syncReminders); syncReminders(); setInterval(syncReminders, 60000); });
