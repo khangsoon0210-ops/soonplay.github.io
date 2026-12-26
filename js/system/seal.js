@@ -23,7 +23,7 @@ export function newCode() { let s = ''; while (s.length < 8) { const x = crypto.
 export const cleanCode = s => String(s).toUpperCase().replace(/[^0-9A-Z]/g, '');
 export const goodCode = s => s.length === 8 && [...s].every(c => ABC.includes(c));
 // One slow calculation turns the code into two unrelated things: where to look, and the key that opens it.
-export async function fromCode(code) {
-  const base = await C.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveBits']), bits = new Uint8Array(await C.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('tea-time/pairing/v1'), iterations: 600000 }, base, 512));
-  return { id: [...bits.subarray(0, 20)].map(x => x.toString(16).padStart(2, '0')).join(''), key: await useKey(b64(bits.subarray(32))) };
+export async function fromCode(code, salt = 'tea-time/pairing/v1') {
+  const base = await C.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveBits']), bits = new Uint8Array(await C.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(salt), iterations: 600000 }, base, 512));
+  return { id: [...bits.subarray(0, 20)].map(x => x.toString(16).padStart(2, '0')).join(''), key: await useKey(b64(bits.subarray(32))), raw: b64(bits.subarray(32)) };
 }

@@ -8,6 +8,8 @@ import { room, cover, wear, postmark, mood, art, leaves } from './art.js';
 import { KINDS, tasksOn, stateOf, early, dueNow, postcards, freshNote } from './daily.js';
 import { voice, playVoice } from './voice.js';
 import { pics } from '../content/picture.js';
+import { openPeople } from './people.js';
+import { allowed } from './online.js';
 import { BOARDS, LEVELS, boardPic, load, playBoard } from './board.js';
 import { WHO } from '../content/who.js';
 import { RELATIONS } from '../content/memory.js';
@@ -83,7 +85,12 @@ const boardsOn = () => Object.keys(BOARDS).filter(k => !S.settings().off.include
 let boardLv = 1;
 function boards() {
   page(L('A game with the cat', '跟猫咪下棋'), L('No hurry. You can always take a move back.', '不着急，走错了可以悔棋。'), `<div class="seg big5" role="group" aria-label="${L('Level', '难度')}">${LEVELS().map(([v, t]) => `<button data-lv="${v}" aria-pressed="${boardLv === v}">${t}</button>`).join('')}</div>
-    <div class="tables">${boardsOn().map(k => { const g = load(k); return `<article>${boardPic(k)}<div><h2>${BOARDS[k]()}</h2>${g ? `<button class="main" data-go="${k}">${L('Carry on', '接着下')} ${icon('next')}</button><button class="second" data-new="${k}">${L('New game', '新的一盘')}</button>` : `<button class="main" data-new="${k}">${L('Play', '开始')} ${icon('next')}</button>`}</div></article>`; }).join('')}</div>`, 'board');
+    <div class="tables">${boardsOn().map(k => { const g = load(k); return `<article>${boardPic(k)}<div><h2>${BOARDS[k]()}</h2>${g ? `<button class="main" data-go="${k}">${L('Carry on', '接着下')} ${icon('next')}</button><button class="second" data-new="${k}">${L('New game', '新的一盘')}</button>` : `<button class="main" data-new="${k}">${L('Play', '开始')} ${icon('next')}</button>`}</div></article>`; }).join('')}</div>${allowed() === 'off' ? '' : `<button class="withp" id="people"><span class="trio">${face('m', 'grandpa')}${face('f')}</span><span><b>${L('Play with a person', '跟真人下棋')}</b>${L('Family, friends, and a talking bar', '亲友对局，还能聊天')}</span>${icon('next')}</button>`}`, 'board');
+  if ($('#people')) $('#people').onclick = () => {
+    wake(); stopRing(); $('#over')?.remove(); shown = ''; let R = null;
+    const note = (ms, kind, friend) => { if (!R || R.rec.items[0].g !== kind || Date.now() - R.rec.last > 30 * 60000) { R = recorder(); R.rec.items.push({ g: kind, id: kind, r: 'played', ms: 0, p: friend ? 'friend' : 'new' }); } R.rec.items[0].ms += ms; if (R.rec.last === R.rec.start || Date.now() - R.rec.last > 60000) { R.rec.last = Date.now(); R.save(); } };
+    playing = () => {}; const end = openPeople(host, { note, dress: k => wear(host, k === 'xiangqi' ? 'teahouse' : k ? 'cook' : 'friend'), done: () => { R?.save(); playing = null; show('home'); } }); if (playing) playing = end;
+  };
   $$('[data-lv]').forEach(b => b.onclick = () => { boardLv = +b.dataset.lv; $$('[data-lv]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
   const go = (kind, fresh) => {
     wake(); stopRing(); $('#over')?.remove(); shown = ''; wear(host, kind === 'xiangqi' ? 'teahouse' : 'cook'); let R = null;

@@ -17,7 +17,7 @@ const save = () => { try { if (L) localStorage.setItem(KEY, JSON.stringify(L)); 
 const tell = s => { link.state = s; if (s === 'ok') link.at = Date.now(); S.poke(); };
 const name = p => p.replace('/', '~'), path = n => n.replace('~', '/');
 
-async function http(url, o = {}) {
+export async function http(url, o = {}) {
   let r; try { r = await fetch(url, { ...o, signal: AbortSignal.timeout?.(20000) }); } catch { throw new LinkError('offline'); }
   if (!r.ok) { const e = new LinkError(r.status >= 500 ? 'offline' : 'server'); e.status = r.status; throw e; }
   return r.json();

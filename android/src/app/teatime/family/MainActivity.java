@@ -312,6 +312,7 @@ public class MainActivity extends Activity {
         if (p.endsWith(".html")) return "text/html";
         if (p.endsWith(".js")) return "text/javascript";
         if (p.endsWith(".css")) return "text/css";
+        if (p.endsWith(".wasm")) return "application/wasm";
         if (p.endsWith(".woff2")) return "font/woff2";
         return "application/octet-stream";
     }

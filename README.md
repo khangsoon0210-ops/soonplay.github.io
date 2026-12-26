@@ -35,7 +35,9 @@ Short daily thinking games for an older person, and a family page that shows whe
 
 **Movement**: `enter()` in `ui.js` lets a new screen settle in; redraws in place never move. The teacup on the "you did it" panel fills a little each round. Everything stops when the phone is set to reduce motion.
 
-**Chess and 象棋** (`js/boards/`): rules in `chess.js` and `xiangqi.js` (checked against published move counts), one computer player for both in `brain.js`, the screen in `js/system/board.js`. It is our own code and works offline. The unfinished game stays on the phone; the family sees that a game was played, never who won.
+**Chess and 象棋** (`js/boards/`): rules in `chess.js` and `xiangqi.js` (checked against published move counts), one computer player for both in `brain.js`, the screen in `js/system/board.js`. It is our own code and works offline. Chess on Hard asks Stockfish (`js/engines/stockfish/`, a separate GPL v3 program: keep its licence with it), limited to `ELO` in `js/system/stockfish.js`; Chinese chess on Hard is still our own player. The unfinished game stays on the phone; the family sees that a game was played, never who won.
+
+**Playing with a person** (`js/system/online.js`, `people.js`): codes for friends, a waiting place for strangers, a talking bar and player cards. Hidden until `js/config.js` is filled in: see [docs/online-play.md](docs/online-play.md).
 
 ## Run and test
 
