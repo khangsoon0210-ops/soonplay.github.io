@@ -81,7 +81,7 @@ export async function clear() { docs.clear(); unsaved.clear(); await disk.wipe()
 // Everything on this phone, videos and choices too. Only for a phone that is not linked.
 export async function erase() {
   await clear(); await idb('readwrite', s => s.clear()).catch(() => {});
-  for (const k of ['teatime:lang', 'teatime:role', 'teatime:link']) try { localStorage.removeItem(k); } catch { /* blocked */ }
+  for (const k of ['teatime:lang', 'teatime:role', 'teatime:link', 'teatime:board-chess', 'teatime:board-xiangqi']) try { localStorage.removeItem(k); } catch { /* blocked */ }
 }
 export const poke = () => emit();
 // Everything except videos, as one file the family can keep or move to another phone.

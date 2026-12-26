@@ -49,8 +49,10 @@ export function drum() {
   wake(); if (!ctx) return; const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(170, t); o.frequency.exponentialRampToValueAtTime(62, t + .16);
   g.gain.setValueAtTime(.9, t); g.gain.exponentialRampToValueAtTime(.001, t + .42); o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + .45);
 }
+// A wooden piece set down on a board; taking one gives a double knock.
+function knock(two) { [0, ...(two ? [.09] : [])].forEach(d => { const t = ctx.currentTime + d, o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(150, t + .05); g.gain.setValueAtTime(.34, t); g.gain.exponentialRampToValueAtTime(.001, t + .13); o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + .15); }); }
 // Small, soft rewards. Nothing ever sounds like a mistake.
 export function sfx(k) {
   if (!settings().sound) return; wake(); if (!ctx) return;
-  const t = ctx.currentTime, n = { good: [[784, 0], [1047, .11]], tick: [[660, 0]], meow: [[620, 0], [880, .09], [560, .24]], card: [[523, 0], [659, .13], [784, .26], [1047, .42]] }[k] || []; n.forEach(([f, d]) => note(f, t + d, .11));
+  const t = ctx.currentTime, n = { good: [[784, 0], [1047, .11]], tick: [[660, 0]], meow: [[620, 0], [880, .09], [560, .24]], card: [[523, 0], [659, .13], [784, .26], [1047, .42]] }[k] || []; if (k === 'put' || k === 'take') return knock(k === 'take'); n.forEach(([f, d]) => note(f, t + d, .11));
 }

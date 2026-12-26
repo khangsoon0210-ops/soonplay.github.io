@@ -15,6 +15,7 @@ import { panel, bind } from './linkui.js';
 import { link, role } from './link.js';
 import { native, onPhone, share, canSave, saveFile } from './phone.js';
 import { careVoice, careRing, hearIt, bindCare } from './care.js';
+import { BOARDS, boardPic } from './board.js';
 import { pics } from '../content/picture.js';
 import { feedbackButton, bindFeedback } from './feedback.js';
 import { askAgain, bindAgain, policyButton, bindPolicy } from './privacy.js';
@@ -63,10 +64,12 @@ function pToday() {
   const last = S.sessions().filter(x => x.items?.some(i => i.r !== 'read')).at(-1), max = Math.max(4, ...D.map(d => d.first + d.hint + d.together)), played = D.filter(d => d.n).length;
   const by = Object.keys(SKILLS).map(g => { const it = S.sessions().filter(x => x.start > Date.now() - 14 * 864e5).flatMap(x => x.items || []).filter(i => GAMES[i.g]?.skill === g && SCORED.includes(i.r)); return { g, n: it.length, ok: it.filter(i => i.r === 'first').length }; }).filter(x => x.n).sort((a, b) => b.ok / b.n - a.ok / a.n);
   const talk = S.sessions().flatMap(x => (x.items || []).filter(i => i.r === 'shared' && i.q).map(i => ({ ...i, at: x.last }))).slice(-4).reverse();
+  const tables = Object.keys(BOARDS).filter(k => S.sessions().some(x => dayOf(x.start) === t.k && x.items?.some(i => i.g === k))).map(k => BOARDS[k]());
   const trip = TRIPS[S.sessions().filter(x => dayOf(x.start) === t.k && x.items?.length).at(-1)?.trip];
   const notes = S.list('notes').sort((a, b) => b.at - a.at).slice(0, 4), tasks = tasksOn(S.list('tasks'), new Date()), done = S.get('done/' + t.k) || {}, moods = S.sessions().filter(x => x.mood && x.start > Date.now() - 14 * 864e5).slice(-10);
   return `${askAgain()}<section class="hero ${t.n ? 'yes' : ''}"><div class="who2">${face(WHO[s.who]?.g || 'n', s.who)}<div class="wk" role="img" aria-label="${L(`Played on ${D.slice(-7).filter(d => d.n).length} of the last 7 days`, `最近7天玩了${D.slice(-7).filter(d => d.n).length}天`)}">${D.slice(-7).map(d => `<span class="${d.n ? 'on' : ''}">${icon('cup')}<small>${d.d.toLocaleDateString(lang() === 'zh' ? 'zh-CN' : 'en-GB', { weekday: 'narrow' })}</small></span>`).join('')}</div></div><div><h1>${t.n ? L(`${cap(who)} played today`, `${who}今天玩过了`) : L(`${cap(who)} ${P.has} not played yet today`, `${who}今天还没玩`)}</h1>
     <p>${t.n ? (ans ? L(`${mins} min. ${t.first} of ${ans} answered on ${P.his} own, ${t.hint + t.together} with help.`, `${mins} 分钟。${ans} 题里，自己答对 ${t.first} 题，有提示 ${t.hint + t.together} 题。`) : L(`${mins} min.`, `${mins} 分钟。`)) : last ? L(`Last time: ${new Date(last.last).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}, ${clock(last.last)}.`, `上次：${new Date(last.last).toLocaleDateString('zh-CN', { weekday: 'long', day: 'numeric', month: 'long' })} ${clock(last.last)}。`) : L('Nothing recorded yet.', '还没有记录。')}
+    ${tables.length ? L(`Played today: ${tables.join(', ')}.`, `今天下了：${tables.join('、')}。`) : ''}
     ${trip ? L(`Today's outing: ${trip.name.en}.`, `今天玩的是：${trip.name.zh}。`) : ''}
     ${seen ? L(`${P.He} last opened the app at ${clock(seen)}${dayOf(seen) === N.dayKey(new Date()) ? '' : ' on ' + new Date(seen).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}.`, `${P.ta}最近一次打开：${dayOf(seen) === N.dayKey(new Date()) ? '今天' : new Date(seen).toLocaleDateString('zh-CN', { day: 'numeric', month: 'long' })} ${clock(seen)}。`) : ''}</p></div>
     ${live ? '' : `<button class="main" id="remind">${icon('bell')} ${L(`Remind ${P.him} now`, `现在提醒${P.ta}`)}</button>`}</section>
@@ -185,12 +188,13 @@ function pGames() {
   return `<h1>${L('All the games', '所有游戏')}</h1><p class="intro">${L('Try any of them yourself; it is not recorded. Switch off one that upsets or bores.', '每个都可以自己试玩，不会留下记录。会让人不高兴或觉得闷的，就关掉。')}</p>
   <div class="seg" role="group" aria-label="${L('Level', '难度')}">${[[1, L('Easy', '简单')], [2, L('Medium', '中等')], [3, L('Hard', '难')]].map(([v, t]) => `<button data-lv="${v}" aria-pressed="${level === v}">${t}</button>`).join('')}</div>
   <ul class="games">${Object.entries(GAMES).map(([g, x]) => `<li class="${s.off.includes(g) ? 'offed' : ''}"><span class="pic">${pics(x.pic)}</span><div><b>${T(x.name)}</b><small>${T(SKILLS[x.skill]) || L('No right or wrong', '没有对错')}</small></div><button class="second" data-try="${g}">${L('Try', '试玩')}</button><label class="sw"><input type="checkbox" id="on-${g}" ${s.off.includes(g) ? '' : 'checked'} aria-label="${L('Use', '使用')} ${T(x.name)}"></label></li>`).join('')}</ul>
+  <h2>${L('Board games with the cat', '跟猫咪下棋')}</h2><p>${L('Chess and Chinese chess, against the phone. There is a way back from every move.', '国际象棋和象棋，跟手机下，随时可以悔棋。')}</p><ul class="games">${Object.keys(BOARDS).map(g => `<li class="${s.off.includes(g) ? 'offed' : ''}">${boardPic(g)}<div><b>${BOARDS[g]()}</b><small>${T(SKILLS.thinking)}</small></div><label class="sw"><input type="checkbox" id="on-${g}" ${s.off.includes(g) ? '' : 'checked'} aria-label="${L('Use', '使用')} ${BOARDS[g]()}"></label></li>`).join('')}</ul>
   <h2>${L('The outings', '喝茶时的小旅程')}</h2><p>${L('Each sitting is one of these. The player is the main character, and a different one comes up each time.', '每次喝茶是其中一个。玩的人就是主角，每次换一个。')}</p><ul class="trips">${Object.values(TRIPS).map(t => `<li><span class="pic">${pics(t.pic)}</span>${T(t.name)}</li>`).join('')}</ul>
   ${pVideos()}`;
 }
 function bGames() {
   $$('[data-lv]').forEach(b => b.onclick = () => { level = +b.dataset.lv; draw(); });
-  for (const g in GAMES) on('on-' + g, v => S.saveSettings({ off: v ? S.settings().off.filter(x => x !== g) : [...S.settings().off, g] }));
+  for (const g of [...Object.keys(GAMES), ...Object.keys(BOARDS)]) on('on-' + g, v => S.saveSettings({ off: v ? S.settings().off.filter(x => x !== g) : [...S.settings().off, g] }));
   $$('[data-try]').forEach(b => b.onclick = () => {
     const s = S.settings(), y = scrollY, g = b.dataset.try, end = () => { stopTry?.(); stopTry = null; host.className = 'fam-side'; document.documentElement.dataset.side = 'fam'; wear(host); draw(); scrollTo(0, y); };
     const rounds = tryOne(g, level, { people: S.people(), videos: S.list('videos'), lang: lang(), cur: s.cur, who: s.who, loves: s.loves, work: s.work || 'home' });

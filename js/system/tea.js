@@ -8,6 +8,7 @@ import { room, cover, wear, postmark, mood, art, leaves } from './art.js';
 import { KINDS, tasksOn, stateOf, early, dueNow, postcards, freshNote } from './daily.js';
 import { voice, playVoice } from './voice.js';
 import { pics } from '../content/picture.js';
+import { BOARDS, LEVELS, boardPic, load, playBoard } from './board.js';
 import { WHO } from '../content/who.js';
 import { RELATIONS } from '../content/memory.js';
 import { buildSession, easyOne, TRIPS, PLACES, tripsFor, nextTrip } from '../content/index.js';
@@ -37,7 +38,7 @@ function draw() {
   const s = S.settings(), d = new Date(), tasks = tasksOn(S.list('tasks'), d), done = doneToday();
   const key = JSON.stringify([view, s, lang(), d.getHours(), tripNow(), today().length, tasks.map(t => [t.id, t.name, t.time, stateOf(t, done, d), early(t, done, d)]), view === 'call' ? S.people() : view === 'album' ? S.sessions().length : 0, freshNote(S.list('notes'), Date.now())?.id, view === 'album' ? S.list('notes').map(n => [n.id, n.heart]) : 0, S.saved('done/' + day())]);
   if (host.dataset.key === key) return; host.dataset.key = key; wear(host, view === 'home' ? '' : view === 'plan' ? 'cook' : view === 'call' ? 'friend' : view === 'album' ? 'party' : '');
-  ({ home, album, plan: planPage, call: callPage, trips })[view]();
+  ({ home, album, boards, plan: planPage, call: callPage, trips })[view]();
 }
 const page = (title, sub, body, pic = '') => {
   host.innerHTML = `<div class="page2"><div class="hd"><header class="bar"><button class="pill" id="home">${icon('back')}<span>${L('Home', '回主页')}</span></button></header><div class="ttl"><div><h1>${title}</h1>${sub ? `<p class="lead">${sub}</p>` : ''}</div>${pic ? art(pic) : ''}</div></div><div class="bd">${body}</div></div>`;
@@ -52,13 +53,13 @@ function home() {
     ${now ? `<div class="due">${art(now.kind)}<p>${L('Now', '现在')} · ${esc(now.time)}<b>${esc(now.name || T(KINDS[now.kind]?.[1]))}</b></p><button class="second" id="see">${L('See', '看看')}</button></div>` : ''}
     ${nt ? `<button class="letter" id="note">${S.safeSrc(nt.photo) ? `<img src="${S.safeSrc(nt.photo)}" alt="">` : art('card')}<span><small>${esc(nt.by || L('Your family', '家人'))} ${L('sent you something', '发来了')}</small><b>${esc(nt.text || L('A photo for you', '一张照片'))}</b></span></button>` : ''}
     <button class="ticket" id="start"><span class="cover">${cover(trip, s.who)}</span><span class="tk"><small>${n ? L('Another cup?', '再来一杯？') : L('With your tea today', '今天喝茶，陪你')}</small><b>${esc(T(TRIPS[trip].name))}</b><span class="go">${L('Start', '开始')} ${icon('next')}</span></span></button>
-    <button class="ghost" id="swap">${L('Choose another journey', '换一个地方')}</button>
+    <div class="ways"><button id="swap">${art('trip')}<span>${L('Another journey', '换个地方')}</span></button>${boardsOn().length ? `<button id="d-board">${art('board')}<span>${L('Play chess', '下棋')}</span></button>` : ''}</div>
     <nav class="doors"><button id="d-plan">${art('list')}${L("Today's list", '今天的事')}${left ? `<i>${left}</i>` : ''}</button><button id="d-album">${art('card')}${L('My postcards', '我的明信片')}${cards ? `<i class="q">${cards}</i>` : ''}</button><button id="d-call">${art('phone')}${L('Call family', '打给家人')}</button></nav>
     <footer><p>${s.who === 'me' ? '' : L('Your family can see how your tea time goes.', '家人看得到你喝茶时间的情况。')}</p><button class="tiny" id="fam">${s.who === 'me' ? L('My record and settings: press and hold', '记录和设置：请长按') : L('Family: press and hold', '家人：请长按')}</button></footer></div></div>`;
   $('#lang').onclick = () => { setLang(lang() === 'zh' ? 'en' : 'zh'); draw(); };
   if (nt) $('#note').onclick = () => openNote(nt);
   $('.cat', host).onclick = () => { wake(); sfx('meow'); const b = $('.meow', host), says = [L('Meow. You look well today.', '喵～今天气色真好。'), L('Meow. Is it tea time?', '喵～该喝茶了吧？'), L('Purr… stay a while.', '呼噜……多坐一会儿。'), L('Meow. I like it here.', '喵～这里真舒服。')]; b.textContent = says[Math.floor(Math.random() * says.length)]; b.hidden = false; clearTimeout(home.t); home.t = setTimeout(() => { b.hidden = true; }, 3500); };
-  $('#start').onclick = () => begin(trip); $('#swap').onclick = () => show('trips'); $('#d-plan').onclick = () => show('plan'); $('#d-album').onclick = () => show('album'); $('#d-call').onclick = () => show('call'); if (now) $('#see').onclick = () => show('plan');
+  $('#start').onclick = () => begin(trip); $('#swap').onclick = () => show('trips'); if ($('#d-board')) $('#d-board').onclick = () => show('boards'); $('#d-plan').onclick = () => show('plan'); $('#d-album').onclick = () => show('album'); $('#d-call').onclick = () => show('call'); if (now) $('#see').onclick = () => show('plan');
   let t; const f = $('#fam'), open = () => { location.hash = 'family-today'; };
   f.onpointerdown = () => { t = setTimeout(open, 1500); }; f.onpointerup = f.onpointerleave = f.onpointercancel = () => clearTimeout(t); f.oncontextmenu = e => e.preventDefault(); f.onclick = e => { if (e.detail === 0) open(); };
 }
@@ -75,6 +76,22 @@ function trips() {
   const ok = tripsFor(s), tile = k => `<button data-k="${k}"><span class="cover">${cover(k, s.who)}</span><b>${esc(T(TRIPS[k].name))}</b>${been.has(k) ? `<small class="been">${icon('check')}</small>` : ''}</button>`;
   page(L('Where shall we go today?', '今天想去哪里？'), '', PLACES.map(([n, ks]) => `<section class="area"><h2>${esc(T(n))}</h2><div class="tours two">${ks.filter(k => ok.includes(k)).map(tile).join('')}</div></section>`).join(''), 'trip');
   $$('[data-k]').forEach(b => b.onclick = () => begin(b.dataset.k));
+}
+
+// ---- chess and 象棋 with the cat ----
+const boardsOn = () => Object.keys(BOARDS).filter(k => !S.settings().off.includes(k));
+let boardLv = 1;
+function boards() {
+  page(L('A game with the cat', '跟猫咪下棋'), L('No hurry. You can always take a move back.', '不着急，走错了可以悔棋。'), `<div class="seg big5" role="group" aria-label="${L('Level', '难度')}">${LEVELS().map(([v, t]) => `<button data-lv="${v}" aria-pressed="${boardLv === v}">${t}</button>`).join('')}</div>
+    <div class="tables">${boardsOn().map(k => { const g = load(k); return `<article>${boardPic(k)}<div><h2>${BOARDS[k]()}</h2>${g ? `<button class="main" data-go="${k}">${L('Carry on', '接着下')} ${icon('next')}</button><button class="second" data-new="${k}">${L('New game', '新的一盘')}</button>` : `<button class="main" data-new="${k}">${L('Play', '开始')} ${icon('next')}</button>`}</div></article>`; }).join('')}</div>`, 'board');
+  $$('[data-lv]').forEach(b => b.onclick = () => { boardLv = +b.dataset.lv; $$('[data-lv]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  const go = (kind, fresh) => {
+    wake(); stopRing(); $('#over')?.remove(); shown = ''; wear(host, kind === 'xiangqi' ? 'teahouse' : 'cook'); let R = null;
+    // the family sees that a game was played, and for how long; never how well
+    const note = ms => { if (!R || Date.now() - R.rec.last > 30 * 60000) { R = recorder(); R.rec.items.push({ g: kind, id: kind, r: 'played', ms: 0 }); } R.rec.items[0].ms += ms; const first = R.rec.last === R.rec.start; if (first || Date.now() - R.rec.last > 60000) { R.rec.last = Date.now(); R.save(); } };
+    playing = playBoard(host, kind, { lv: boardLv, fresh, onMove: note, onEnd: () => { R?.save(); }, onQuit: () => { R?.save(); playing = null; show('home'); } }); enter(host);
+  };
+  $$('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go, false)); $$('[data-new]').forEach(b => b.onclick = () => go(b.dataset.new, true));
 }
 
 // ---- today's list ----

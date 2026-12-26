@@ -35,6 +35,8 @@ Short daily thinking games for an older person, and a family page that shows whe
 
 **Movement**: `enter()` in `ui.js` lets a new screen settle in; redraws in place never move. The teacup on the "you did it" panel fills a little each round. Everything stops when the phone is set to reduce motion.
 
+**Chess and 象棋** (`js/boards/`): rules in `chess.js` and `xiangqi.js` (checked against published move counts), one computer player for both in `brain.js`, the screen in `js/system/board.js`. It is our own code and works offline. The unfinished game stays on the phone; the family sees that a game was played, never who won.
+
 ## Run and test
 
     npm start    # http://localhost:8080
